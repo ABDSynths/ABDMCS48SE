@@ -133,6 +133,22 @@ abd_add_synth_plugin(
     AU_SUBTYPE_CODE "MC48"
 )
 
+set(MCS_ROM_BANK_SIDECAR "${MCS_ROOT}/Roland_D50.abdbank")
+if(NOT EXISTS "${MCS_ROM_BANK_SIDECAR}")
+    set(MCS_ROM_BANK_SIDECAR "${MCS_ROOT}/Tests/fixtures/Roland_D50.abdbank")
+endif()
+if(EXISTS "${MCS_ROM_BANK_SIDECAR}")
+    foreach(_tgt IN ITEMS ABDMCS48SE_Standalone ABDMCS48SE_VST3 ABDMCS48SE_CLAP)
+        if(TARGET ${_tgt})
+            add_custom_command(TARGET ${_tgt} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${_tgt}>/FactoryBanks/ABDMCS48SE"
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different "${MCS_ROM_BANK_SIDECAR}" "$<TARGET_FILE_DIR:${_tgt}>/FactoryBanks/ABDMCS48SE/Roland_D50.abdbank"
+                COMMENT "Staging Roland_D50.abdbank sidecar seed next to ${_tgt}"
+            )
+        endif()
+    endforeach()
+endif()
+
 if(WIN32 AND TARGET ABDMCS48SE_Standalone AND EXISTS "${MCS_ROOT}/Assets/icons/abdmcs48se.rc")
     target_sources(ABDMCS48SE_Standalone PRIVATE "${MCS_ROOT}/Assets/icons/abdmcs48se.rc")
 endif()
