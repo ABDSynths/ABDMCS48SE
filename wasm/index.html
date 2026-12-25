@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ABDMCS48SE · WASM</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 18px;
+      background: #101410; color: #b8f0b8;
+      font: 15px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    h1 { margin: 0; font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase; }
+    #status { margin: 0; color: #7fae7f; }
+    #keys { display: flex; gap: 8px; }
+    button {
+      padding: 10px 16px; border: 1px solid #3f6f3f; border-radius: 6px;
+      background: #1b241b; color: #d8ffd8; font: inherit; cursor: pointer;
+    }
+    button:hover { background: #263326; }
+    button:active { background: #3f6f3f; }
+    #level { color: #e8ffe8; }
+  </style>
+</head>
+<body>
+  <h1>ABDMCS48SE · WASM</h1>
+  <p id="status">Pulsa «Encender audio».</p>
+  <div id="keys">
+    <button id="start">Encender audio</button>
+    <button data-note="60">C4</button>
+    <button data-note="64">E4</button>
+    <button data-note="67">G4</button>
+    <button id="test">Nota de prueba</button>
+  </div>
+  <p>Nivel: <span id="level">0.0000</span></p>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{
+  "$schema": "../ABDShared/Contracts/synth_manifest.schema.json",
+  "schemaVersion": "1.0.0",
+  "productId": "abdmcs48se",
+  "archetype": "dedicated_synth",
+  "brand": {
+    "title": "ABDMCS48SE",
+    "subtitle": "ABD MCS-48 Micro-Synth (Intel 8048/8049)"
+  },
+  "theme": {
+    "defaultFamily": "ms2000",
+    "defaultPolarity": "dark",
+    "chassisMaterial": "anodized-dark",
+    "cheekStyle": "none"
+  },
+  "engine": {
+    "typeId": "mcs48_synth",
+    "contractId": "abd_mcs48",
+    "parameterSpecId": "abdmcs48_parameter_spec",
+    "modulationMatrixId": null,
+    "surfaceMode": "unitkit_blocks"
+  },
+  "banks": {
+    "mode": "abdbank",
+    "abdModelFolder": "ABDMCS48SE",
+    "scopeModels": [
+      "abdmcs48se"
+    ],
+    "graduatesFromBaseRompler": true
+  },
+  "fxRack": [],
+  "tools": {
+    "arpeggiator": true,
+    "chordModal": false,
+    "mpcPads": true,
+    "pianoRoll": true,
+    "controlSequencer": false,
+    "midiLearn": true,
+    "performanceDeck": false,
+    "liveSysExInspector": false
+  },
+  "custom": {
+    "cppHooks": null,
+    "webEntry": null
+  }
+}

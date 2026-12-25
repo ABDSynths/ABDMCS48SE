@@ -28,7 +28,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-TABLE = os.path.join(ROOT, 'source', 'core', 'OpcodeNames.cpp')
+_LOCAL_TABLE = os.path.join(ROOT, 'source', 'core', 'OpcodeNames.cpp')
+_SHARED_TABLE = os.path.abspath(os.path.join(ROOT, '..', 'ABDShared', 'Code', 'SynthEngines', 'Mcs48', 'core', 'OpcodeNames.cpp'))
+TABLE = _LOCAL_TABLE if os.path.exists(_LOCAL_TABLE) else _SHARED_TABLE
 MAME = os.path.join(ROOT, 'docs', 'mame', 'mcs48dsm.cpp')
 # Cuando docs/mame/ deje de estar en el arbol, la referencia se puede apuntar a
 # un checkout externo de MAME con esta variable de entorno o con --reference.
@@ -88,7 +90,16 @@ def guard_matches(condition):
 
 def parse_mame(path=MAME):
     """{opcode: {'name': str|None, 'param': bool}} resuelto para la 8048."""
-    raw = open(path, encoding='utf-8', errors='replace').read()
+    # El desensamblador esta repartido en mcs48dsm.cpp y sus hermanos
+    # mcs48dsm_*.cpp; se leen todos para no perder opcodes.
+    directory = os.path.dirname(path)
+    base = os.path.splitext(os.path.basename(path))[0]
+    parts = [path] + sorted(
+        os.path.join(directory, name)
+        for name in os.listdir(directory)
+        if name.startswith(base + '_') and name.endswith('.cpp')
+    )
+    raw = '\n'.join(open(part, encoding='utf-8', errors='replace').read() for part in parts)
     blocks = {}
     current = None
     buffer = []

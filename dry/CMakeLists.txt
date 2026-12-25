@@ -15,13 +15,18 @@ if(MSVC)
 endif()
 
 # 1. ABDShared (100% JUCE-free modules + PluginWrapper)
-set(ABDSHARED_BUILD_AUTOUPDATER OFF CACHE BOOL "" FORCE)
-set(ABDSHARED_BUILD_HARDWAREDRIVERS OFF CACHE BOOL "" FORCE)
-set(ABDSHARED_BUILD_BANKMANAGER OFF CACHE BOOL "" FORCE)
-set(ABDSHARED_BUILD_AUDIOCOMPARATOR OFF CACHE BOOL "" FORCE)
-set(ABDSHARED_BUILD_PLUGINWRAPPER ON CACHE BOOL "" FORCE)
+if(DEFINED ENV{ABDSHARED_CODE_DIR} AND NOT DEFINED ABDSHARED_CODE_DIR)
+    set(ABDSHARED_CODE_DIR "$ENV{ABDSHARED_CODE_DIR}")
+endif()
+if(NOT DEFINED ABDSHARED_CODE_DIR)
+    set(ABDSHARED_CODE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../ABDShared/Code")
+endif()
+set(ABDSHARED_CODE_DIR "${ABDSHARED_CODE_DIR}" CACHE PATH "Path to ABDShared Code directory")
 
-add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../ABDShared/Code" "${CMAKE_BINARY_DIR}/ABDShared_build")
+include("${ABDSHARED_CODE_DIR}/PluginWrapper/PluginWrapper.cmake")
+abd_init_dry_project()
+add_subdirectory("${ABDSHARED_CODE_DIR}" "${CMAKE_BINARY_DIR}/ABDShared_build")
+include("${ABDSHARED_CODE_DIR}/PluginWrapper/SynthFactory.cmake")
 
 # Win32 (V-Machine / VST2 32 bits): choc_DynamicLibrary.h usa
 # /alternatename:choc_LoadLibraryA=LoadLibraryA, y el linker MSVC x86 no
@@ -33,40 +38,45 @@ if(MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 4)
     target_compile_options(ABDShared_PluginWrapper PRIVATE /FIwindows.h /DNOMINMAX)
 endif()
 
-# 2. ABDMCS48SE Pure C++20 Core + PluginAdapter
+# 2. ABDMCS48SE Pure C++20 Core + PluginAdapter (100% DRY against ABDShared/Code/SynthEngines/Mcs48)
 set(MCS_ROOT "${CMAKE_CURRENT_LIST_DIR}/..")
+set(MCS48_SHARED_DIR "${CMAKE_CURRENT_LIST_DIR}/../../ABDShared/Code/SynthEngines/Mcs48")
 
 add_library(bdmcs48_core INTERFACE)
-target_include_directories(bdmcs48_core INTERFACE "${MCS_ROOT}/source" "${CMAKE_CURRENT_LIST_DIR}/../../ABDShared/Code")
+target_include_directories(bdmcs48_core INTERFACE
+    "${MCS_ROOT}/source"
+    "${MCS48_SHARED_DIR}"
+    "${CMAKE_CURRENT_LIST_DIR}/../../ABDShared/Code"
+)
 target_compile_features(bdmcs48_core INTERFACE cxx_std_20)
 
 add_library(bdmcs48_core_impl STATIC
-    "${MCS_ROOT}/source/core/ProgramMemory.cpp"
-    "${MCS_ROOT}/source/core/Mcs48Cpu.cpp"
-    "${MCS_ROOT}/source/core/Mcs48CpuState.cpp"
-    "${MCS_ROOT}/source/core/Mcs48CpuExecShared.cpp"
-    "${MCS_ROOT}/source/core/Mcs48CpuExecLow.cpp"
-    "${MCS_ROOT}/source/core/Mcs48CpuExecHigh.cpp"
-    "${MCS_ROOT}/source/core/CoreClock.cpp"
-    "${MCS_ROOT}/source/core/Mcs48Timer.cpp"
-    "${MCS_ROOT}/source/core/MachineExchange.cpp"
-    "${MCS_ROOT}/source/core/Diagnostics.cpp"
-    "${MCS_ROOT}/source/core/OpcodeNames.cpp"
-    "${MCS_ROOT}/source/core/MachineProfile.cpp"
+    "${MCS48_SHARED_DIR}/core/ProgramMemory.cpp"
+    "${MCS48_SHARED_DIR}/core/Mcs48Cpu.cpp"
+    "${MCS48_SHARED_DIR}/core/Mcs48CpuState.cpp"
+    "${MCS48_SHARED_DIR}/core/Mcs48CpuExecShared.cpp"
+    "${MCS48_SHARED_DIR}/core/Mcs48CpuExecLow.cpp"
+    "${MCS48_SHARED_DIR}/core/Mcs48CpuExecHigh.cpp"
+    "${MCS48_SHARED_DIR}/core/CoreClock.cpp"
+    "${MCS48_SHARED_DIR}/core/Mcs48Timer.cpp"
+    "${MCS48_SHARED_DIR}/core/MachineExchange.cpp"
+    "${MCS48_SHARED_DIR}/core/Diagnostics.cpp"
+    "${MCS48_SHARED_DIR}/core/OpcodeNames.cpp"
+    "${MCS48_SHARED_DIR}/core/MachineProfile.cpp"
 )
 target_link_libraries(bdmcs48_core_impl PUBLIC bdmcs48_core)
 
 add_library(bdmcs48_firmware STATIC
-    "${MCS_ROOT}/source/firmware/Json.cpp"
-    "${MCS_ROOT}/source/firmware/JsonParser.cpp"
-    "${MCS_ROOT}/source/firmware/JsonScanner.cpp"
-    "${MCS_ROOT}/source/firmware/Sha256.cpp"
-    "${MCS_ROOT}/source/firmware/FirmwarePackage.cpp"
-    "${MCS_ROOT}/source/firmware/FirmwareValidation.cpp"
-    "${MCS_ROOT}/source/firmware/PackageLoader.cpp"
+    "${MCS48_SHARED_DIR}/firmware/Json.cpp"
+    "${MCS48_SHARED_DIR}/firmware/JsonParser.cpp"
+    "${MCS48_SHARED_DIR}/firmware/JsonScanner.cpp"
+    "${MCS48_SHARED_DIR}/firmware/Sha256.cpp"
+    "${MCS48_SHARED_DIR}/firmware/FirmwarePackage.cpp"
+    "${MCS48_SHARED_DIR}/firmware/FirmwareValidation.cpp"
+    "${MCS48_SHARED_DIR}/firmware/PackageLoader.cpp"
     "${MCS_ROOT}/source/firmware/demo/DemoFirmware.cpp"
-    "${MCS_ROOT}/source/firmware/demo/MonoVoiceFirmware.cpp"
-    "${MCS_ROOT}/source/firmware/demo/EnhancedMonoVoiceFirmware.cpp"
+    "${MCS48_SHARED_DIR}/firmware/demo/MonoVoiceFirmware.cpp"
+    "${MCS48_SHARED_DIR}/firmware/demo/EnhancedMonoVoiceFirmware.cpp"
     "${MCS_ROOT}/source/firmware/demo/MarioBrosFirmware.cpp"
     "${MCS_ROOT}/source/firmware/demo/DiagnosticFirmware.cpp"
     "${MCS_ROOT}/source/firmware/demo/WavetablePercussionFirmware.cpp"
@@ -75,15 +85,15 @@ add_library(bdmcs48_firmware STATIC
 target_link_libraries(bdmcs48_firmware PUBLIC bdmcs48_core)
 
 add_library(bdmcs48_machines STATIC
-    "${MCS_ROOT}/source/machines/GenericMcs48Machine.cpp"
-    "${MCS_ROOT}/source/machines/MachineFactory.cpp"
+    "${MCS48_SHARED_DIR}/machines/GenericMcs48Machine.cpp"
+    "${MCS48_SHARED_DIR}/machines/MachineFactory.cpp"
 )
 target_link_libraries(bdmcs48_machines PUBLIC bdmcs48_core bdmcs48_core_impl bdmcs48_firmware)
 
 add_library(bdmcs48_instrument STATIC
-    "${MCS_ROOT}/source/instrument/MonoVoice.cpp"
-    "${MCS_ROOT}/source/instrument/MonoVoiceExpression.cpp"
-    "${MCS_ROOT}/source/instrument/CommandMatrix.cpp"
+    "${MCS48_SHARED_DIR}/instrument/MonoVoice.cpp"
+    "${MCS48_SHARED_DIR}/instrument/MonoVoiceExpression.cpp"
+    "${MCS48_SHARED_DIR}/instrument/CommandMatrix.cpp"
 )
 target_link_libraries(bdmcs48_instrument PUBLIC bdmcs48_core)
 
@@ -118,40 +128,20 @@ target_link_libraries(abdmcs48se_engine PUBLIC
     ABDShared::PluginWrapper
 )
 
-# 3. Emit CLAP, VST3, VST2 (x64 & Win32), AUv2 (macOS), and Standalone
-abd_add_synth_plugin(
+abd_declare_synth_plugin_from_manifest(
     TARGET ABDMCS48SE
-    OUTPUT_NAME "ABDMCS48SE"
+    ROOT_DIR "${MCS_ROOT}"
     ENGINE_LIB abdmcs48se_engine
-    WEBUI_DIST_DIR "${MCS_ROOT}/WebUI/dist"
-    WEBUI_SOURCE_DIR "${MCS_ROOT}/WebUI"
-    BUNDLE_IDENTIFIER "com.abdsynths.abdmcs48se"
-    BUNDLE_VERSION "0.1.0"
-    VST3_TUID "414244534D4334340000000000000001"
-    AU_MANUFACTURER_NAME "ABD Synths"
-    AU_MANUFACTURER_CODE "ABDS"
-    AU_SUBTYPE_CODE "MC48"
+    VERSION "0.1.0"
 )
 
-set(MCS_ROM_BANK_SIDECAR "${MCS_ROOT}/Roland_D50.abdbank")
-if(NOT EXISTS "${MCS_ROM_BANK_SIDECAR}")
-    set(MCS_ROM_BANK_SIDECAR "${MCS_ROOT}/Tests/fixtures/Roland_D50.abdbank")
-endif()
-if(EXISTS "${MCS_ROM_BANK_SIDECAR}")
-    foreach(_tgt IN ITEMS ABDMCS48SE_Standalone ABDMCS48SE_VST3 ABDMCS48SE_CLAP)
-        if(TARGET ${_tgt})
-            add_custom_command(TARGET ${_tgt} POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${_tgt}>/FactoryBanks/ABDMCS48SE"
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different "${MCS_ROM_BANK_SIDECAR}" "$<TARGET_FILE_DIR:${_tgt}>/FactoryBanks/ABDMCS48SE/Roland_D50.abdbank"
-                COMMENT "Staging Roland_D50.abdbank sidecar seed next to ${_tgt}"
-            )
-        endif()
-    endforeach()
-endif()
-
-if(WIN32 AND TARGET ABDMCS48SE_Standalone AND EXISTS "${MCS_ROOT}/Assets/icons/abdmcs48se.rc")
-    target_sources(ABDMCS48SE_Standalone PRIVATE "${MCS_ROOT}/Assets/icons/abdmcs48se.rc")
-endif()
+enable_testing()
+abd_add_synth_tier1_gate(
+    TARGET ABDMCS48SE_Tier1Gate
+    PLUGIN_TARGET ABDMCS48SE
+    ENGINE_LIB abdmcs48se_engine
+    GOLDEN_FILE "${MCS_ROOT}/Tests/fixtures/golden_audio.json"
+)
 
 # Los directorios de archivo y PDB de CLAP, VST3 y VST2 los fija
 # abd_add_synth_plugin en ABDShared/Code/PluginWrapper/PluginWrapper.cmake, para

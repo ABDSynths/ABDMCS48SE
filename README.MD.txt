@@ -119,6 +119,8 @@ No es un sintetizador polifónico convencional. Su interés está en generar **e
 
 ### Fase 2 — Integración JUCE
 
+> **Retirado (2026-12-09):** se eliminó la rama JUCE (`PluginProcessor`, `PluginEditor`, `WebViewBridge`, `WebUIResources` y `PluginSmokeTest`). La CI compila y prueba el core/CLI y la WebUI; no compila el plugin ni ejecuta `plugin_smoke`. Los puntos siguientes se conservan como historial.
+
 - `AudioProcessor` básico.
 - Integración del core.
 - `processBlock` basado en tiempo, no en “una instrucción por muestra”.
@@ -333,7 +335,7 @@ Requisitos previstos:
 
 - C++20 o superior.
 - CMake 3.24 o superior.
-- JUCE 8.
+- JUCE 8, solo para la rama de plugin, retirada el 2026-12-09. La CI no compila el plugin ni ejecuta `plugin_smoke`.
 - Compilador compatible: MSVC, Clang o GCC.
 - ROMs del arcade aportadas por el usuario.
 

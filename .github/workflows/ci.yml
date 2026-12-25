@@ -131,52 +131,6 @@ jobs:
           path: WebUI/dist/
           retention-days: 7
 
-  plugin-juce:
-    name: Plugin JUCE / Windows
-    runs-on: windows-latest
-    needs: [webui]
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Download WebUI bundle
-        uses: actions/download-artifact@v4
-        with:
-          name: webui-dist
-          path: WebUI/dist
-
-      - name: Install WebView2 SDK
-        shell: pwsh
-        run: |
-          nuget install Microsoft.Web.WebView2 -Version 1.0.2903.40 -OutputDirectory packages
-
-      - name: Configure CMake with JUCE Plugin
-        shell: bash
-        run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-            -DABDMCS48SE_BUILD_PLUGIN=ON \
-            -DABDMCS48SE_BUILD_TESTS=ON \
-            -DABDMCS48SE_BUILD_BENCHMARKS=OFF \
-            -DJUCE_WEBVIEW2_PACKAGE_LOCATION="${{ github.workspace }}/packages"
-
-      - name: Build JUCE Plugin and Smoke Test
-        shell: bash
-        run: cmake --build build --config Release --target bdmcs48se_instrument_All bdmcs48se_plugin_smoke --parallel
-
-      - name: Run Plugin Smoke Test
-        shell: bash
-        run: ctest --test-dir build -C Release -R plugin_smoke --output-on-failure --timeout 120
-
-      - name: Upload Plugin Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: bdmcs48se-plugin-windows-x64
-          path: |
-            build/bdmcs48se_instrument_artefacts/Release/VST3/
-            build/bdmcs48se_instrument_artefacts/Release/Standalone/
-          if-no-files-found: warn
-
   sanitizers-asan-ubsan:
     name: Linux / ASan + UBSan
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
 # BDMCS48SE — Roadmap
 
-> **Estado (2026-11-22):** Motor MCS-48 headless completo y congelado formalmente, Fases 1, 2, 4, 5 y 9 cumplidas y verificadas, suite ampliada a 191 tests unitarios pasando, catálogo musical con síntesis wavetable MOVP3 y percusión lo-fi (Kick, Snare, Hi-Hat), determinismo verificado contra hashes golden ante buffers fijos y variables dinámicos (64 a 1024), cero reservas de memoria tanto en régimen nominal como en fallo de CPU (buffer estático `char[48]`), snapshots de diagnóstico con medidores (peak, RMS) y forma de onda reducida diezmada en seqlock sin locks, arnés multihilo real con contienda concurrente (Audio, Control/MIDI y UI seqlock) y jobs de CI en Linux con ASan, UBSan y TSan, fuzzing determinista (`TestFuzzCpu`), ROM de test propia arquitectónica (`TEST_ROM_SPEC.md`), herramientas de conformidad desacopladas (`juno6_conformance.py`), presets portables con resolución por ID/SHA-256 y fallback resiliente, preset de fábrica '05 Lo-Fi Percussion & Wavetable', circuit bending determinista (clock bend, latch, cuantización DAC y freeze), CI con compilación de WebUI, core multiplataforma, plugin JUCE (VST3/Standalone) con `plugin_smoke` y sanitizers. ROMs y binarios comerciales desenlazados de Git e ignorados en `.gitignore` para protección de propiedad intelectual, conservados en disco para pruebas privadas. La validación en DAW real se pospone para realizarse en bloque posterior.
+> **Estado (2026-11-22):** Motor MCS-48 headless completo y congelado formalmente, Fases 1, 2, 4, 5 y 9 cumplidas y verificadas, suite ampliada a 191 tests unitarios pasando, catálogo musical con síntesis wavetable MOVP3 y percusión lo-fi (Kick, Snare, Hi-Hat), determinismo verificado contra hashes golden ante buffers fijos y variables dinámicos (64 a 1024), cero reservas de memoria tanto en régimen nominal como en fallo de CPU (buffer estático `char[48]`), snapshots de diagnóstico con medidores (peak, RMS) y forma de onda reducida diezmada en seqlock sin locks, arnés multihilo real con contienda concurrente (Audio, Control/MIDI y UI seqlock) y jobs de CI en Linux con ASan, UBSan y TSan, fuzzing determinista (`TestFuzzCpu`), ROM de test propia arquitectónica (`TEST_ROM_SPEC.md`), herramientas de conformidad desacopladas (`juno6_conformance.py`), presets portables con resolución por ID/SHA-256 y fallback resiliente, preset de fábrica '05 Lo-Fi Percussion & Wavetable', circuit bending determinista (clock bend, latch, cuantización DAC y freeze), CI con compilación de WebUI, core/CLI multiplataforma y sanitizers (ASan/UBSan y TSan); la rama JUCE se retiró el 2026-12-09 y el plugin se reconstruyó sin JUCE sobre el `PluginWrapper` de ABDShared (CHOC + clap-wrapper), con binarios CLAP, VST3, VST2 (x64 y Win32) y Standalone compilados y auditados en headless el 2026-12-10; la CI no compila el plugin. ROMs y binarios comerciales desenlazados de Git e ignorados en `.gitignore` para protección de propiedad intelectual, conservados en disco para pruebas privadas. La validación en DAW real se pospone para realizarse en bloque posterior.
 >
 > **Regla del proyecto:** un hito se marca como completado solo con evidencia verificable, indicando qué plataformas, hosts y rutas siguen sin probar. Distinguir siempre implementación, prueba headless y validación en host real.
 
@@ -12,7 +12,7 @@ Construir un **core headless reutilizable para instrumentos basados en MCS-48**,
 Firmware/ROM + Machine Profile + Core MCS-48 + Host/Frontend = Instrumento
 ```
 
-El core no depende de JUCE, MIDI, VST3, WebView, JSON ni ficheros. La UI no llama al core directamente: las solicitudes pasan por el host JUCE; el hilo de audio recibe parámetros y comandos por canales adecuados y publica snapshots consumidos por la UI.
+El core no depende de JUCE, MIDI, VST3, WebView, JSON ni ficheros. La UI no llama al core directamente: las solicitudes pasan por el host `PluginWrapper` (CHOC/clap-wrapper); el hilo de audio recibe parámetros y comandos por canales adecuados y publica snapshots consumidos por la UI.
 
 ## Cómo usar este roadmap
 
@@ -25,10 +25,10 @@ El core no depende de JUCE, MIDI, VST3, WebView, JSON ni ficheros. La UI no llam
 ## Estado actual
 
 - [x] Dirección del producto: core MCS-48 headless reutilizable; primer producto definido como instrumento creativo monofónico tocable por MIDI, no como emulador universal ni promesa de fidelidad de hardware.
-- [x] Aislamiento: la UI habla con el host JUCE, no directamente con el core; `processBlock` no llama a WebView/GUI ni accede al filesystem.
+- [x] Aislamiento: la UI habla con el host `PluginWrapper` (CHOC), no directamente con el core; `renderBlock` no llama a WebView/GUI ni accede al filesystem.
 - [x] Política de ROMs y protección legal: binarios comerciales desenlazados de Git (`git rm --cached`) e ignorados permanentemente en `.gitignore`. Material local conservado en disco para validación privada. Firmware demostrador propio libre de royalties integrado.
-- [x] Prototipo e instrumento implementado: core MCS-48 (223 opcodes ejecutables, 0 discrepancias de decodificación frente al listado golden del Juno-6), DAC R-2R con tolerancia y saturación tanh, voz monofónica con legato glide y curvas de velocidad, matriz de comandos con PRNG seedable y plugin JUCE VST3/Standalone con WebUI reactiva.
-- [x] CI multiplataforma ampliado: core/CLI en Linux/GCC, Linux/Clang, Windows/MSVC y macOS/Clang; job de WebUI en Node 22 con Vite; y job de compilación del plugin JUCE VST3/Standalone con `plugin_smoke` en Windows. Evidencia: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+- [x] Prototipo e instrumento implementado: core MCS-48 (223 opcodes ejecutables, 0 discrepancias de decodificación frente al listado golden del Juno-6), DAC R-2R con tolerancia y saturación tanh, voz monofónica con legato glide y curvas de velocidad, matriz de comandos con PRNG seedable y plugin sin JUCE (CLAP/VST3/VST2/Standalone sobre `PluginWrapper`) con WebUI reactiva.
+- [x] CI multiplataforma ampliado: core/CLI en Linux/GCC, Linux/Clang, Windows/MSVC y macOS/Clang; job de WebUI en Node 22 con Vite; y jobs `sanitizers-asan-ubsan` y `sanitizers-tsan` en Linux. La CI no compila el plugin ni ejecuta el antiguo `plugin_smoke`, sustituido por la auditoría headless del `PluginWrapper`. Evidencia: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 - [x] Presets portables y Circuit Bending (Fase 9): guardado con ID y SHA-256 del firmware, fallback resiliente si falta la ROM, Clock Bend (0,0625..8,0x), Latch Mutation, Cuantización DAC (1 a 8 bits) y Hold Freeze.
 - [x] Cero reservas en ambos caminos (nominal y fallo): eliminación total de asignaciones dinámicas en el hilo de audio migrando `faultMessage` a buffer estático de 48 caracteres `char[48]` en `EngineStatus`, `Mcs48Cpu` y `MachineSnapshot`; `InvariantesAudio.ElCaminoDeFalloAcotaSusReservas` verificado a 0 reservas.
 - [x] Sanitizers y arnés multihilo real en CI: suite `TestThreadStress.cpp` con contienda tripartita simultánea (`renderBlock`, `postCommand` y seqlock `snapshot`), hot-swap en vivo bajo audio y estrés SPSC; integrados jobs `sanitizers-asan-ubsan` y `sanitizers-tsan` en `.github/workflows/ci.yml`.
@@ -38,6 +38,7 @@ El core no depende de JUCE, MIDI, VST3, WebView, JSON ni ficheros. La UI no llam
 - [x] Determinismo multiplataforma verificado en CI: comprobación de digests golden en runners Linux (GCC y Clang), macOS (Clang) y Windows (MSVC), demostrando determinismo bit-exacto en las 4 plataformas.
 - [ ] Próxima tanda técnica priorizada:
   - [ ] Validación del plugin dentro de un DAW real (`BDMCS48SE-DAW-01` en REAPER / DAW x64 y x86).
+  - [ ] Desacople completo de la capa `Source/instrument/` y alineación con `ABDShared::SynthCore` (`T8.2a` / Fase 15).
 
 ---
 
@@ -49,7 +50,7 @@ El core no depende de JUCE, MIDI, VST3, WebView, JSON ni ficheros. La UI no llam
 - [x] **Firmware de la demo:** firmware propio de prueba ya presente en el proyecto; la demo no depende de ROM comercial.
 - [x] **CPU:** mantener el subconjunto MCS-48 actual; no prometer 8048/8049 completo ni equivalencia de variantes hasta hacer pruebas de conformidad.
 - [x] **Propósito:** instrumento creativo basado en firmware. Fidelidad a hardware concreto queda como objetivo posterior y separado.
-- [x] **Plataformas:** Windows primero. Linux/macOS se convierten en objetivos del plugin cuando el plugin JUCE se integre en CI y supere esa matriz; el CI actual del core no demuestra compatibilidad del plugin.
+- [x] **Plataformas:** Windows primero. Linux/macOS se convierten en objetivos del plugin cuando el plugin se integre en CI y supere esa matriz; el CI actual del core no demuestra compatibilidad del plugin.
 - [x] **Audio objetivo:** 44,1/48 kHz, mono o estéreo, bloques de 64–1024 muestras. Es el objetivo de validación; la cobertura de todas las combinaciones sigue pendiente.
 - [x] **Presets:** el objetivo portable guardará el estado junto con ID del firmware y SHA-256, sin incrustar ROM. La implementación actual solo persiste la ruta; falta implementarlo y probarlo en Fase 9, después de la validación DAW.
 - [x] **Licencia:** no se elige licencia final todavía; resolverla antes de cualquier release público tras revisar JUCE, código de terceros y firmware.
@@ -87,7 +88,7 @@ El core no depende de JUCE, MIDI, VST3, WebView, JSON ni ficheros. La UI no llam
 - [x] Definir estados/transiciones de load, ready, running, fault, unload y swap; si la carga de un candidato falla, **la máquina activa anterior se preserva intacta** (probado en `TestAudioInvariants.cpp`).
 - [x] Definir activación/reclamación de objetos para hot swap sin destruir la última instancia en audio thread (swap atómico en la frontera de bloque).
 - [x] Definir gestión de memoria y garantía de no bloquear/no asignar memoria en la ruta de audio (0 reservas en régimen estable, canales SPSC lock-free y seqlock en `SnapshotChannel`).
-- [x] Definir si los parámetros VST3 permanecen fijos entre perfiles y cómo se preserva automatización al cambiar firmware: parámetros APVTS fijos (SSOT en `contracts/abd_mcs48_parameter_spec.json`), la automatización nunca se invalida por microcódigo.
+- [x] Definir si los parámetros VST3 permanecen fijos entre perfiles y cómo se preserva automatización al cambiar firmware: parámetros APVTS fijos (SSOT en `ABDShared/Contracts/abdmcs48_parameter_spec.json`), la automatización nunca se invalida por microcódigo.
 
 **Criterio de salida:** `docs/ARCHITECTURE.md`, `docs/FIRMWARE_PACKAGE.md` y contrato API revisados y formalizados con dependencias, ciclo de vida, validación, mapa de memoria e invariantes de tiempo real congelados.
 
@@ -103,7 +104,7 @@ El core no depende de JUCE, MIDI, VST3, WebView, JSON ni ficheros. La UI no llam
 - [x] Render WAV en CLI implementado (`source/cli/main.cpp`, `commandRender`/`writeWav`).
 - [x] Determinismo con misma entrada/configuración/semilla y render golden reproducible. Evidencia: `tests/TestDeterminism.cpp` compara el SHA-256 del render del firmware demo propio (mono, cada muestra como float32 little-endian) contra dos goldens versionados en [render-goldens.txt](tests/data/determinism/render-goldens.txt) (44 100 Hz/256 y 48 000 Hz/512, 1 s cada uno). Dos renders independientes coinciden; bloques 64/128/256/512/1024 dan el mismo digest tanto a 44,1 kHz como a 48 kHz; secuencias de buffers variables dinámicos (64→128→512→64→1024...) coinciden bit a bit con los goldens; y los dos canales reciben la misma muestra. El camino de render no tiene PRNG: la semilla vive en `CommandMatrix` y ya se cubre en `tests/TestCommandMatrix.cpp` (misma semilla → misma secuencia; semilla distinta → secuencia distinta). **Compiladores y plataformas verificadas (2026-11-22):** MSVC 14.51 (CRT de MSVC), Clang 19.1.7 vía zig (libc++ + mingw-w64), Linux/GCC (glibc), Linux/Clang (glibc) y macOS (Apple Clang / libc++) reproducen exactamente los mismos digests versionados bit a bit sin tolerancia; el golden es **byte-exacto** en todas las plataformas. Evidencia: `docs/evidence/BDMCS48SE-DET-01/` y ejecuciones de GitHub Actions CI.
 - [x] Benchmark de humo de `renderBlock` integrado en CTest y medición local Windows registrada en el historial.
-- [x] Medir el core headless en los objetivos de 44,1/48 kHz y bloques 64–1024, y bajo varias instancias en hardware objetivo. Matriz medida completa (44,1/48 kHz × bloques 64–1024 × 1–4 instancias en un hilo) en [PERFORMANCE_MATRIX.md](docs/PERFORMANCE_MATRIX.md). Latencia de 1,3 a 23 ms según buffer; 0,6–1,0% de CPU por instancia. La medición en DAW real con el plugin JUCE sigue en `BDMCS48SE-DAW-01`.
+- [x] Medir el core headless en los objetivos de 44,1/48 kHz y bloques 64–1024, y bajo varias instancias en hardware objetivo. Matriz medida completa (44,1/48 kHz × bloques 64–1024 × 1–4 instancias en un hilo) en [PERFORMANCE_MATRIX.md](docs/PERFORMANCE_MATRIX.md). Latencia de 1,3 a 23 ms según buffer; 0,6–1,0% de CPU por instancia. La medición en DAW real con el plugin sigue en `BDMCS48SE-DAW-01`.
 
 **Criterio de salida:** Renders reproducibles demostrados con golden hashes idénticos ante buffers fijos y variables en 44,1 kHz y 48 kHz, y matriz de rendimiento documentada.
 
@@ -137,17 +138,17 @@ El core no depende de JUCE, MIDI, VST3, WebView, JSON ni ficheros. La UI no llam
 
 **Criterio de salida:** pruebas de stress y sanitizers disponibles donde proceda, comportamiento de overflow/error documentado y presupuesto acordado.
 
-## Fase 6 — Host JUCE y plugin
+## Fase 6 — Host `PluginWrapper` (sin JUCE) y plugin
 
 **Objetivo:** conectar MIDI/DAW a la API del core; la validación del instrumento en DAW real se define en el hito `BDMCS48SE-DAW-01`.
 
-- [x] Adaptador `MachineHost`/instancia en el AudioProcessor sin filtrar tipos JUCE al core; evidencia: `source/plugin/PluginProcessor.*`.
-- [x] Parámetros VST3/APVTS y MIDI → máquina; `PluginSmokeTest` mide A4, silencio tras soltar y matriz en el processor.
+- [x] Adaptador `MachineHost`/instancia en el `PluginWrapper` sin filtrar tipos del host al core; evidencia: `source/plugin/ABDMcs48PluginAdapter.cpp`.
+- [x] Parámetros de plugin (contrato plano) y MIDI → máquina; la sonda `abdmcs48se_wheel_probe` y la auditoría headless VST3 miden A4, silencio tras soltar y ruedas.
 - [x] CLI y plugin reutilizan el host/core común para la máquina MCS-48.
-- [ ] Completar aceptación en DAW real según el hito `BDMCS48SE-DAW-01`; compilación y `plugin_smoke` no sustituyen esta prueba.
+- [ ] Completar aceptación en DAW real según el hito `BDMCS48SE-DAW-01`; la compilación y las pruebas headless no sustituyen esta prueba.
 - [x] Documentar threading y ownership: [INSTRUMENT_SKELETON.md](docs/INSTRUMENT_SKELETON.md).
 
-**Validación disponible:** Release de VST3 y Standalone, WebView2 y `plugin_smoke` comprobados en Windows/MSVC; el Standalone se abrió localmente. El plugin JUCE no está en el CI multiplataforma y no consta validación en un DAW real.
+**Validación disponible (headless, 2026-12-10):** binarios CLAP, VST3, VST2 (x64 y Win32) y Standalone construidos sin JUCE desde `dry/`. El VST3 se auditó con `ABDAudioLab_Cli`: `inspect` (`valid=true`, 2108 parámetros), `render` A4 (RMS ≈ −15,2 dBFS, SNR ≈ 104,8 dB, sin clipping) y `audit` (determinista, `maxAbsDiff=0.0`). El Standalone abre sin crash. Esto no sustituye la validación en DAW real ni cubre la matriz de audio objetivo.
 
 ### Hito BDMCS48SE-DAW-01 — Validación del plugin en DAW real
 
@@ -185,7 +186,7 @@ El core no depende de JUCE, MIDI, VST3, WebView, JSON ni ficheros. La UI no llam
 - [ ] Validar el flujo integrado en DAW real con el guion `BDMCS48SE-DAW-01`.
 - [ ] Validar accesibilidad, escalado y fallos en los hosts que se declaren objetivo antes de una release.
 
-**Criterio de salida:** la existencia de la GUI está demostrada por el bundle, `plugin_smoke` y la apertura del Standalone en Windows; la aceptación del producto en DAW no se da por cumplida hasta superar y documentar `BDMCS48SE-DAW-01`.
+**Criterio de salida:** la existencia de la GUI está demostrada por el bundle de la WebUI y sus pruebas; la aceptación del producto en DAW no se da por cumplida hasta superar y documentar `BDMCS48SE-DAW-01`.
 
 ## Fase 8 — Perfil de compatibilidad Arcade Clásico (condicional)
 
@@ -211,7 +212,7 @@ El core no depende de JUCE, MIDI, VST3, WebView, JSON ni ficheros. La UI no llam
 - [x] Utilizar PRNG propio seedable (xorshift32 determinista en `CommandMatrix`); mutaciones reproducibles paso a paso bajo la misma semilla.
 - [x] Validar que reset recupera la máquina y que inputs extremos no causan acceso inválido, cuelgue o desbordamiento. Evidencia: pruebas unitarias `TestCommandMatrix.ReversibilidadResetRestauraValoresNeutros` e `InvariantesAudio.CircuitBendingEstresYReversibilidad`.
 - [x] Implementar preset portable que conserve el estado junto con ID y SHA-256 del firmware; resolución inteligente por catálogo interno y workspace con fallback seguro a firmware por defecto (`enhancedMonoVoicePackage()`) si la ROM externa falta. Evidencia: `PluginProcessor::getStateInformation`, `setStateInformation` y `handleAsyncUpdate`.
-- [x] Controles interactivos en WebUI: botón reactivo de FREEZE (`RUN` / `FROZEN`) y parámetros APVTS/SSOT integrados en `contracts/abd_mcs48_parameter_spec.json`.
+- [x] Controles interactivos en WebUI: botón reactivo de FREEZE (`RUN` / `FROZEN`) y parámetros APVTS/SSOT integrados en `ABDShared/Contracts/abdmcs48_parameter_spec.json`.
 
 **Criterio de salida:** Presets independientes de rutas absolutas locales con fallback resiliente, todos los controles de circuit bending son reversibles, automatizables, deterministas bajo seed y pasan pruebas de estrés.
 
@@ -220,13 +221,13 @@ El core no depende de JUCE, MIDI, VST3, WebView, JSON ni ficheros. La UI no llam
 **Objetivo:** preparar releases cuando exista producto testeable y posición legal definida.
 
 - [x] Confirmar decisión de licencia tras auditoría de MAME y firmware distribuidos. Licencia dual definida: Core clean-room bajo BSD-3/MIT, cero enlaces con código de MAME, firmware demo propio libre de royalties y exclusión estricta de ROMs propietarias del repositorio. Evidencia: [LICENSING_AND_DISTRIBUTION.md](docs/LICENSING_AND_DISTRIBUTION.md).
-- [x] Preparar CI/builds reproducibles para plataformas acordadas. El CI compila y prueba core/CLI en 4 plataformas (Ubuntu GCC/Clang, Windows MSVC, macOS Clang), construye WebUI con Vite en Node 22, y compila el plugin JUCE (VST3 + Standalone) y ejecuta `plugin_smoke` en Windows, publicando los binarios de release como artefactos de GitHub Actions. Evidencia: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+- [x] Preparar CI/builds reproducibles para plataformas acordadas. El CI compila y prueba core/CLI en 4 plataformas (Ubuntu GCC/Clang, Windows MSVC, macOS Clang), construye WebUI con Vite en Node 22 y ejecuta los jobs de sanitizers en Linux, publicando los binarios de release como artefactos de GitHub Actions. La CI no compila el plugin ni ejecuta el antiguo `plugin_smoke`, sustituido por la auditoría headless del `PluginWrapper`. Evidencia: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 - [ ] Probar en DAWs/hosts objetivo, validar formato de plugin y reportar métricas de audio (`BDMCS48SE-DAW-01`).
 - [x] Documentar instalación, ROMs permitidas, perfiles propios, problemas y diagnóstico. Evidencia: [LICENSING_AND_DISTRIBUTION.md](docs/LICENSING_AND_DISTRIBUTION.md), [FIRMWARE_PACKAGE.md](docs/FIRMWARE_PACKAGE.md) y [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - [ ] Añadir badges solo tras primer commit/build y valores verificables; no publicar badges de licencia hasta definir licencia.
 - [ ] Firmar/paquetizar y publicar solo cuando el usuario lo autorice.
 
-**Criterio de salida:** release reproducible, documentación legal consistente, CI verificable para el plugin JUCE y aprobación explícita para publicar.
+**Criterio de salida:** release reproducible, documentación legal consistente, CI verificable para core/CLI y WebUI, y aprobación explícita para publicar.
 
 ## Fase 11 — Hallazgos del análisis del Juno-6 (fuente externa: ABDJuno6ROMRE)
 
@@ -258,7 +259,7 @@ Motivación medida contra la tabla actual de `OpcodeNames`:
 **Objetivo:** Diseñar e implementar la interfaz de usuario de nivel producción para BDMCS48SE según `DESIGN_SYSTEM_GUIDE.md`, desacoplando la UI del DSP mediante el contrato intermedio SSOT (`parameter_dictionary.schema.json` y `paramStore.js`) igual que en `ABDMS2000`, y exponiendo parámetros adicionales del motor de audio.
 
 - [x] **Contrato Intermedio de Parámetros (SSOT & Parameter Dictionary):**
-  - [x] Crear el contrato de especificación `contracts/abd_mcs48_parameter_spec.json` conforme a `ABDShared/Contracts/parameter_dictionary.schema.json`.
+  - [x] Crear el contrato de especificación `ABDShared/Contracts/abdmcs48_parameter_spec.json` conforme a `ABDShared/Contracts/parameter_dictionary.schema.json`.
   - [x] Implementar la capa intermedia `paramStore.js` y `registry.gen.js` en `WebUI/src/contracts/`, desacoplando los widgets DOM del puente nativo C++.
   - [x] Soporte de gestos DAW (`onDragStart`/`onDragEnd` -> `beginChangeGesture`/`endChangeGesture`) para automatización agrupada en el host.
   - [x] Sincronización atómica libre de feedback circular (`setValue(val, notify=false)`) y stack de Undo/Redo.
@@ -305,7 +306,7 @@ Motivación medida contra la tabla actual de `OpcodeNames`:
 - [x] **Documento Normativo (`CALIBRATION_PARAMETERS.md`):**
   - [x] Crear `CALIBRATION_PARAMETERS.md` en la raíz de `ABDMCS48SE` con tablas detalladas por módulo (General & Engine, CPU & Clock, Voice & Envelope, DAC & Output).
 - [x] **Integración en Contratos y UI (Engineering & Calibration Lab):**
-  - [x] Conectar los parámetros de calibración con el diccionario de datos (`abd_mcs48_parameter_spec.json`) y exponerlos en la interfaz a través de APVTS y `paramStore`.
+  - [x] Conectar los parámetros de calibración con el diccionario de datos (`ABDShared/Contracts/abdmcs48_parameter_spec.json`) y exponerlos en la interfaz a través de APVTS y `paramStore`.
 
 **Criterio de salida:** Constantes del motor desacopladas y centralizadas en C++, documento `CALIBRATION_PARAMETERS.md` completo y sincronizado con el código, y parámetros de calibración accesibles desde la capa intermedia de contratos.
 
@@ -319,7 +320,7 @@ Motivación medida contra la tabla actual de `OpcodeNames`:
 - [x] **Portamento / Glide Monofónico Configurable en `MonoVoice`:**
   - [x] Implementar deslizamiento de tono legato (Fingered Portamento / Glide) en `MonoVoice` entre notas consecutivas tocadas sin soltar el gate.
   - [x] Parámetro de tiempo de glide [0 ms a 2000 ms] con interpolación exponencial de frecuencia/reloj CPU.
-  - [x] Exponer parámetro en `abd_mcs48_parameter_spec.json`, APVTS y panel de voz.
+  - [x] Exponer parámetro en `ABDShared/Contracts/abdmcs48_parameter_spec.json`, APVTS y panel de voz.
 - [x] **Curvas de Sensibilidad a la Velocidad Dinámica:**
   - [x] Añadir perfiles de respuesta a la velocidad MIDI en `MonoVoice`: Lineal, Exponencial (alta sensibilidad al toque suave), Logarítmica musical y Escalonada (4 niveles clásicos de 8-bit).
   - [x] Calibración fina del rango de modulación de amplitud y reloj en función de la velocidad.
@@ -333,6 +334,14 @@ Motivación medida contra la tabla actual de `OpcodeNames`:
   - [x] Parser y generador de volcados MIDI System Exclusive (SysEx) para volcar estado completo de RAM, registros del microcontrolador y tabla de 8 pasos de la matriz.
 
 **Criterio de salida:** Presets históricos jugables directamente, glide monofónico funcional en legato, perfiles de velocidad musicales y tolerancia DAC configurable verificados en tests unitarios y WebUI.
+
+## Fase 15 — Portabilidad Multi-Plataforma y Desacople Total del Instrumento (`ABDShared T8.2a`, `T8.3`–`T8.4`)
+
+**Objetivo:** aunque `Source/core/`, `Source/firmware/` y `Source/machines/` ya son C++20 puros, eliminar las referencias residuales a JUCE en `Source/instrument/` para unificar toda la suite bajo el estándar [`GUIA_CREACION_SINTETIZADORES.md §4.9`](file:///d:/desarrollos/ABDSynths/ABDShared/Docs/architecture/GUIA_CREACION_SINTETIZADORES.md) y [`ABDShared/ROADMAP.md § Bloque 8`](file:///d:/desarrollos/ABDSynths/ABDShared/ROADMAP.md).
+
+- [x] **15.1 — Extraer `SynthEngineCore` + `FlatParamStore` y adoptar `EngineTypes.h` (`2026-12-02`):** Extraído el motor musical completo (bucle de parámetros, `CommandMatrix`, sub-bloqueo de glide a 16 muestras, bloqueo DC y tono diagnóstico 440 Hz) de `Source/plugin/PluginProcessor.cpp` a [`Source/instrument/SynthEngineCore.{h,cpp}`](Source/instrument/SynthEngineCore.h) y [`Source/instrument/FlatParamStore.h`](Source/instrument/FlatParamStore.h) (`0` JUCE), conectando [`Source/instrument/MonoVoice.{h,cpp}`](Source/instrument/MonoVoice.h) con [`ABDShared/Code/SynthCore/EngineTypes.h`](../ABDShared/Code/SynthCore/EngineTypes.h) (`PhaseReal`, `AudioBlockView`, `MidiEvent`) y dejando `PluginProcessor` como envoltura fina JUCE.
+- [x] **15.2 — Target CMake `abdmcs48se_core_pure` y perfil embebido (`2026-12-02`):** Registrado target estático puro con el núcleo headless + instrumento completos (`0` JUCE), perfil embebido `ABD_EMBEDDED_FLOAT32=1` / `ABD_EMBEDDED_STATIC=1` y smoke tests [`tests/TestSynthEngineCorePure.cpp`](tests/TestSynthEngineCorePure.cpp) (`ABDMCS48SE_CorePureSmokeTest`: `PhaseReal=8`, `SynthEngineCore=1816 B`, `rms=0.214446`, `blocks=17`; `ABDMCS48SE_CoreEmbeddedTest`: `PhaseReal=4`, `SynthEngineCore=1792 B`, `rms=0.214446`, `blocks=17`), junto a `bdmcs48_tests` (`191/191`), `bdmcs48_bench --smoke` (`[OK]`), `bdmcs48se_plugin_smoke` (`[OK]`) y `bdmcs48se_instrument_Standalone`.
+- [ ] **15.3 — Destinos Raspberry Pi ARM64 y MCU (`T8.3`–`T8.4`):** Prueba de humo sobre host headless Linux ARM64 (Pi 5 / Pi 4 / Pi Zero 2 W) y evaluación opcional en MCU `pi32v2` (`M-VAVE FM-1` / `felucca-bsp`).
 
 ## Fuera de alcance por ahora
 
@@ -361,6 +370,7 @@ Motivación medida contra la tabla actual de `OpcodeNames`:
 
 | Fecha | Hito | Evidencia / notas |
 |---|---|---|
+| 2026-12-10 | Migración completa a `dry/` sin JUCE y auditoría headless de los cuatro formatos (Fases 6 y 15) | Retirada total de JUCE del plugin: el adaptador (`ABDMcs48PluginAdapter.cpp`) y los puentes (`Mcs48BridgeCommands`, `Mcs48BridgeStorage`, `Mcs48UiStateJson`) parsean con `choc::json`/`choc::value`. `dry/` define `ABDMCS48SE_CLAP/_VST3/_VST2/_Standalone` sobre el `PluginWrapper` de ABDShared (CHOC + clap-wrapper). Build x64 Release produce `.clap`, `.vst3`, `.dll` (VST2) y `.exe` (Standalone); se añade VST2 Win32 para V-Machine. CTest 7/7, `bdmcs48_tests` 201/201 y Vitest 10/10. Auditoría con `ABDAudioLab_Cli` sobre el VST3: `inspect` `valid=true` (2108 parámetros), `render` A4 RMS ≈ −15,2 dBFS / SNR ≈ 104,8 dB sin clipping, `audit` determinista (`maxAbsDiff=0.0`). El Standalone abre sin crash. **No es validación en DAW real.** |
 | 2026-11-22 | Certificación Multiplataforma, Sanitizers en CI y Cierre de Fase 4 (Fases 3, 4 y 10) | Validación exhaustiva del pipeline CI de 8 jobs en GitHub Actions con 100% verde: determinismo de audio bit a bit idéntico certificado en Linux (glibc GCC y Clang), macOS (Apple Clang / libc++) y Windows (MSVC) sobre 191 tests unitarios; suite `sanitizers-asan-ubsan` limpia con cero fugas de memoria y cero undefined behavior; suite `sanitizers-tsan` limpia certificando ausencia total de data races en el arnés multihilo concurrente de audio, control y UI; WebUI empaquetada con `@abdsynths/shared`; y compilación y test de humo de plugin JUCE (`plugin_smoke`) en Windows x64 con WebView2 SDK. Catálogo musical Fase 4 completado con wavetable nativa `MOVP3` y percusión lo-fi (Kick, Snare, Hi-Hat). |
 | 2026-11-22 | Cierre de Fase 5 — Medidores y Forma de Onda Reducida en Snapshot (Fase 5) | Extensión del canal seqlock lock-free `SnapshotChannel` (12 palabras atómicas de 64 bits) para transmitir de forma continua y coherente: nivel pico (`peakLevel`), valor RMS de bloque (`rmsLevel`) y forma de onda diezmada de 8 puntos (`waveform[8]`) calculados en tiempo real por `MachineHost::renderBlock` sin reservas dinámicas ni copias rasgadas. Exposición en `EngineStatus`, `MachineSnapshot` y puente JSON del `PluginProcessor` hacia la WebUI. Verificación de coalescing y paridad numérica en `InvariantesAudio.SnapshotMedidoresYFormaDeOndaCoalescing`. Cierre definitivo de todos los requisitos de la Fase 5. Suite CTest ampliada a 186 tests unitarios. |
 | 2026-11-22 | Fuzzing Determinista, Desacoplamiento de MAME y ROM de Test (Fases 1, 2 y 11) | Implementación de fuzzing determinista en `tests/TestFuzzCpu.cpp` (32 semillas pseudoaleatorias de 4 KiB bajo presupuesto acotado de 5.000 ciclos demostrando confinamiento estricto de fallos sin cuelgues ni UB, y 16 paquetes caóticos verificando la finitud y ausencia de NaNs en el audio). Desacoplamiento de `tools/juno6_conformance.py` de `docs/mame/` mediante `--reference` y retorno limpio `SKIP_RETURN_CODE 125` en CTest para entornos de CI limpios. Cierre del diseño e implementación de la ROM de diagnóstico y test arquitectónico MCS-48 según `docs/TEST_ROM_SPEC.md` con fuente ensamblador `source/firmware/test_rom/test_rom.asm`, herramienta `tools/asm_to_package.py`, paquete C++ `DiagnosticFirmware` (bancos de 2048 B con hash SHA-256) y validación en `ToyRom.RomDeDiagnosticoAutotestRamTimerSaltoBancosYRampaDac` (autotest de RAM, timer, salto interbanco A11 a Banco 1 con retorno exitoso y rampa periódica en DAC P1). Suite CTest ampliada a 185 tests unitarios. |
@@ -377,7 +387,7 @@ Motivación medida contra la tabla actual de `OpcodeNames`:
 | 2026-11-08 | Internacionalización Canónica Bilingüe (EN/ES) en 2 Capas (`@abdsynths/shared/i18n`) | Implementación del estándar de 2 capas de `ABDShared` (`SHARED_EN`/`SHARED_ES` + `mcs48En`/`mcs48Es`); 112 claves con paridad 1:1 verificadas en vitest (`WebUI/tests/i18n.test.js` 5/5 OK); selector de idioma en `View > Language` (`English (EN)` / `Español (ES)`) con checkmark reactivo `✓` y persistencia en `localStorage` (`abdsynths.locale`); cambio dinámico sin recargas de página ni corte de audio (`applyI18n`); preservación estricta de acrónimos de síntesis universales (PC, A, PSW, BANK, Hz, dB, ms, R2R DAC, TRIG, GATE, etc.) y preservación del substring normativo `"Matriz de comandos"` para `PluginSmokeTest.cpp:319`; CTest 3/3 verde, Vitest `host-strip-height` 18/18 verde. |
 | 2026-11-08 | Reestructuración Canónica de Menús (File/Edit/View/Help) y Motor Undo/Redo Real | Implementación de menú `Edit` canónico con Undo (`Ctrl+Z`) y Redo (`Ctrl+Y`/`Ctrl+Shift+Z`) con soporte completo para parámetros y filas de la `StepMatrix`; unificación lógica eliminando `Tools` y `Settings` como menús de primer nivel y reubicando sus acciones en `Edit`; integración con `SynthNavBar` y despacho global de atajos; CTest 3/3 verde, Vitest 18/18 verde. |
 | 2026-11-08 | Ajuste Dimensional de Controles y Sub-header Desacoplado | Separación arquitectónica de la cabecera en dos barras dedicadas de 32px (Menu Bar superior para navegación/menús sin colisiones + Sub-header Toolbar para gestión de presets, firmware y acciones rápidas); corrección de `mountFitStage` (`width: 980, height: 680, onlyShrink: true` sobre `#app`); knobs a 42px con lecturas tabulares en verde fósforo; distribución vertical 172px top / flex bottom / 155px keyboard; CTest 3/3 verde, Vitest 18/18 verde. |
-| 2026-11-08 | Modernización UI/UX, Contrato SSOT y Exposición de Constantes de Calibración (Fases 12 y 13) | Integración de componentes canónicos ABDShared (Knob, StepMatrix, MiniWaveScope, VuMeter, mountFitStage, createDrawer, createSynthNavBar); contrato SSOT en contracts/abd_mcs48_parameter_spec.json y WebUI/src/contracts/paramStore.js; exposición APVTS de attack, diagnosticTone, tuningA4, dcBlocker, velocitySens; CALIBRATION_PARAMETERS.md y Mcs48CalibrationConfig.h; CTest 3/3 verde (144 unit tests, 44 smoke tests, bench 160x), Vitest host-strip-height 18/18 verde. |
+| 2026-11-08 | Modernización UI/UX, Contrato SSOT y Exposición de Constantes de Calibración (Fases 12 y 13) | Integración de componentes canónicos ABDShared (Knob, StepMatrix, MiniWaveScope, VuMeter, mountFitStage, createDrawer, createSynthNavBar); contrato SSOT en ABDShared/Contracts/abdmcs48_parameter_spec.json y WebUI/src/contracts/paramStore.js; exposición APVTS de attack, diagnosticTone, tuningA4, dcBlocker, velocitySens; CALIBRATION_PARAMETERS.md y Mcs48CalibrationConfig.h; CTest 3/3 verde (144 unit tests, 44 smoke tests, bench 160x), Vitest host-strip-height 18/18 verde. |
 | 2026-11-08 | Conformidad CPU MCS-48 Juno-6 (Fase 11) y Estándares 2026 de la Suite | Cobertura de 10 opcodes y ejecución de ROM Juno-6 verificada en tests unitarios (144/144 correctos en CTest); aislamiento UDF por PID en WebView2 (ADR-003) con limpieza de procesos huérfanos; límite de 16MB DoS en carga de presets/ROMs; inyector de tono diagnóstico 440 Hz en C++ y WebBridge. |
 | 2026-10-21 | Visión inicial y restricciones reunidas | Información del usuario; las decisiones de producto se cerraron posteriormente y las validaciones técnicas siguen según el roadmap. |
 | 2026-10-23 | Editor WebView y matriz de comandos funcional | `docs/INSTRUMENT_SKELETON.md`; 8 filas nota → comando con probabilidad, delay y mutación; puente JSON versionado y bundle embebido; suite y `plugin_smoke` registrados en Windows Debug/Release, Standalone abierto con WebView2. No consta prueba en DAW real. |

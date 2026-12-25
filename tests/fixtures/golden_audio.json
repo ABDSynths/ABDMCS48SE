@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "engineId": "abdmcs48se",
+  "rmsL": 0.17618168,
+  "rmsR": 0.17618168,
+  "peakL": 0.26994327,
+  "peakR": 0.26994327,
+  "dcL": -0.00006232,
+  "dcR": -0.00006232,
+  "lowBandRms": 0.07850903,
+  "midBandRms": 0.13221016,
+  "highBandRms": 0.04831863,
+  "zeroCrossRate": 0.01408333,
+  "nanInfCount": 0
+}

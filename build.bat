@@ -118,7 +118,7 @@ goto error
 set "BUILD_DIR_64=build"
 set "BUILD_DIR_32=build32"
 
-rem --- Build WebUI if needed (required for JUCE plugin embed) ------------
+rem --- Build WebUI if needed (required for WebUI plugin embed) ------------
 set "NEED_WEBUI=0"
 if not exist "%~dp0WebUI\dist\index.html" set "NEED_WEBUI=1"
 if "%FORCE_WEBUI%"=="1" set "NEED_WEBUI=1"
@@ -153,9 +153,11 @@ if "!NEED_WEBUI!"=="1" (
     echo [INFO] WebUI/dist/index.html is up to date. Using existing bundle.
 )
 
-rem Cerrar instancias previas para liberar locks de enlace
-taskkill /f /im "BDMCS48SE Instrument.exe" >nul 2>&1
+rem Cerrar instancias previas para liberar locks de enlace. El Standalone
+rem enlaza ABDMCS48SE.exe con el mismo nombre que el plugin: si sigue vivo,
+rem MSVC falla con LNK1104.
 taskkill /f /im "bdmcs48se.exe" >nul 2>&1
+taskkill /f /im "ABDMCS48SE.exe" >nul 2>&1
 
 rem ============================================================================
 rem BLOQUE X64 (Arquitectura 64 bits para DAWs modernos)
@@ -163,17 +165,17 @@ rem ============================================================================
 if "%DO_X64%"=="1" (
     echo.
     echo ============================================================================
-    echo  [BUILD X64] Targets x64 (Standalone, VST3, VST2, CLI, Tests)
+    echo  [BUILD X64] Targets x64 (CLI, Tests, Benchmark)
     echo  Configuracion: %CONFIG%
     echo  Directorio:    %BUILD_DIR_64%
     echo ============================================================================
 
-    "%CMAKE_PATH%" -S . -B "%BUILD_DIR_64%" -G "Visual Studio 18 2026" -A x64 -DCMAKE_SYSTEM_VERSION=10.0.26100.0 -DABDMCS48SE_BUILD_PLUGIN=ON -DABDMCS48SE_BUILD_CLI=ON -DABDMCS48SE_BUILD_TESTS=ON -DABDMCS48SE_BUILD_BENCHMARKS=ON
+    "%CMAKE_PATH%" -S . -B "%BUILD_DIR_64%" -G "Visual Studio 18 2026" -A x64 -DCMAKE_SYSTEM_VERSION=10.0.26100.0 -DABDMCS48SE_BUILD_CLI=ON -DABDMCS48SE_BUILD_TESTS=ON -DABDMCS48SE_BUILD_BENCHMARKS=ON
     if errorlevel 1 (
         echo [WARNING] Fallo de configuracion CMake x64. Limpiando cache y reintentando...
         if exist "%BUILD_DIR_64%\CMakeCache.txt" del /q "%BUILD_DIR_64%\CMakeCache.txt"
         if exist "%BUILD_DIR_64%\CMakeFiles" rmdir /s /q "%BUILD_DIR_64%\CMakeFiles"
-        "%CMAKE_PATH%" -S . -B "%BUILD_DIR_64%" -G "Visual Studio 18 2026" -A x64 -DCMAKE_SYSTEM_VERSION=10.0.26100.0 -DABDMCS48SE_BUILD_PLUGIN=ON -DABDMCS48SE_BUILD_CLI=ON -DABDMCS48SE_BUILD_TESTS=ON -DABDMCS48SE_BUILD_BENCHMARKS=ON
+        "%CMAKE_PATH%" -S . -B "%BUILD_DIR_64%" -G "Visual Studio 18 2026" -A x64 -DCMAKE_SYSTEM_VERSION=10.0.26100.0 -DABDMCS48SE_BUILD_CLI=ON -DABDMCS48SE_BUILD_TESTS=ON -DABDMCS48SE_BUILD_BENCHMARKS=ON
         if errorlevel 1 goto error
     )
 
@@ -185,26 +187,33 @@ if "%DO_X64%"=="1" (
     "%CMAKE_PATH%" --build "%BUILD_DIR_64%" --config %CONFIG% --target run_tests
     if errorlevel 1 goto error
 
-    rem Staging de artefactos x64 en dist\x64
-    if not exist "%~dp0dist\x64\Standalone" mkdir "%~dp0dist\x64\Standalone"
-    if not exist "%~dp0dist\x64\VST3" mkdir "%~dp0dist\x64\VST3"
-    if not exist "%~dp0dist\x64\VST" mkdir "%~dp0dist\x64\VST"
-    if not exist "%~dp0dist\x64\CLI" mkdir "%~dp0dist\x64\CLI"
+    rem --- Plugins JUCE-free (dry/): CLAP + VST3 + VST2 + Standalone --------
+    echo [INFO] Configurando plugins dry/ (x64, 100%% JUCE-free)...
+    "%CMAKE_PATH%" -S dry -B "build-dry" -G "Visual Studio 18 2026" -A x64
+    if errorlevel 1 goto error
 
-    if exist "%BUILD_DIR_64%\bdmcs48se_instrument_artefacts\%CONFIG%\Standalone\BDMCS48SE Instrument.exe" (
-        copy /y "%BUILD_DIR_64%\bdmcs48se_instrument_artefacts\%CONFIG%\Standalone\BDMCS48SE Instrument.exe" "%~dp0dist\x64\Standalone\" >nul
-    )
-    if exist "%BUILD_DIR_64%\bdmcs48se_instrument_artefacts\%CONFIG%\VST3\BDMCS48SE Instrument.vst3" (
-        xcopy /e /i /y "%BUILD_DIR_64%\bdmcs48se_instrument_artefacts\%CONFIG%\VST3\BDMCS48SE Instrument.vst3" "%~dp0dist\x64\VST3\BDMCS48SE Instrument.vst3" >nul
-    )
-    if exist "%BUILD_DIR_64%\bdmcs48se_instrument_artefacts\%CONFIG%\VST\BDMCS48SE Instrument.dll" (
-        copy /y "%BUILD_DIR_64%\bdmcs48se_instrument_artefacts\%CONFIG%\VST\BDMCS48SE Instrument.dll" "%~dp0dist\x64\VST\" >nul
-    )
+    echo [INFO] Compilando ABDMCS48SE_CLAP, _VST3, _VST2 y _Standalone...
+    "%CMAKE_PATH%" --build "build-dry" --config %CONFIG% --target ABDMCS48SE_CLAP ABDMCS48SE_VST3 ABDMCS48SE_VST2 ABDMCS48SE_Standalone --parallel
+    if errorlevel 1 goto error
+
+    rem Staging limpio de artefactos x64 en dist\x64
+    if exist "%~dp0dist\x64" rmdir /s /q "%~dp0dist\x64"
+    if not exist "%~dp0dist\x64\CLI" mkdir "%~dp0dist\x64\CLI"
+    if not exist "%~dp0dist\x64\CLAP" mkdir "%~dp0dist\x64\CLAP"
+    if not exist "%~dp0dist\x64\VST3" mkdir "%~dp0dist\x64\VST3"
+    if not exist "%~dp0dist\x64\VST2" mkdir "%~dp0dist\x64\VST2"
+    if not exist "%~dp0dist\x64\Standalone" mkdir "%~dp0dist\x64\Standalone"
+
     if exist "%BUILD_DIR_64%\Release\bdmcs48se.exe" (
         copy /y "%BUILD_DIR_64%\Release\bdmcs48se.exe" "%~dp0dist\x64\CLI\" >nul
     ) else if exist "%BUILD_DIR_64%\%CONFIG%\bdmcs48se.exe" (
         copy /y "%BUILD_DIR_64%\%CONFIG%\bdmcs48se.exe" "%~dp0dist\x64\CLI\" >nul
     )
+
+    if exist "build-dry\Release\ABDMCS48SE.clap" copy /y "build-dry\Release\ABDMCS48SE.clap" "%~dp0dist\x64\CLAP\" >nul
+    if exist "build-dry\Release\ABDMCS48SE.vst3" copy /y "build-dry\Release\ABDMCS48SE.vst3" "%~dp0dist\x64\VST3\" >nul
+    if exist "build-dry\Release\ABDMCS48SE.dll" copy /y "build-dry\Release\ABDMCS48SE.dll" "%~dp0dist\x64\VST2\" >nul
+    if exist "build-dry\Release\ABDMCS48SE.exe" copy /y "build-dry\Release\ABDMCS48SE.exe" "%~dp0dist\x64\Standalone\" >nul
 )
 
 rem ============================================================================
@@ -213,17 +222,17 @@ rem ============================================================================
 if "%DO_X86%"=="1" (
     echo.
     echo ============================================================================
-    echo  [BUILD X86 / 32-BIT] Targets Win32 (V-Machine / IA32 + VST2 + Standalone)
+    echo  [BUILD X86 / 32-BIT] Targets Win32 (V-Machine / IA32: CLI, Tests)
     echo  Configuracion: %CONFIG%
     echo  Directorio:    %BUILD_DIR_32%
     echo ============================================================================
 
-    "%CMAKE_PATH%" -S . -B "%BUILD_DIR_32%" -G "Visual Studio 18 2026" -A Win32 -DCMAKE_SYSTEM_VERSION=10.0.26100.0 -DABDMCS48SE_BUILD_PLUGIN=ON -DABDMCS48SE_BUILD_CLI=ON -DABDMCS48SE_BUILD_TESTS=ON -DABDMCS48SE_BUILD_BENCHMARKS=ON
+    "%CMAKE_PATH%" -S . -B "%BUILD_DIR_32%" -G "Visual Studio 18 2026" -A Win32 -DCMAKE_SYSTEM_VERSION=10.0.26100.0 -DABDMCS48SE_BUILD_CLI=ON -DABDMCS48SE_BUILD_TESTS=ON -DABDMCS48SE_BUILD_BENCHMARKS=ON
     if errorlevel 1 (
         echo [WARNING] Fallo de configuracion CMake x86. Limpiando cache y reintentando...
         if exist "%BUILD_DIR_32%\CMakeCache.txt" del /q "%BUILD_DIR_32%\CMakeCache.txt"
         if exist "%BUILD_DIR_32%\CMakeFiles" rmdir /s /q "%BUILD_DIR_32%\CMakeFiles"
-        "%CMAKE_PATH%" -S . -B "%BUILD_DIR_32%" -G "Visual Studio 18 2026" -A Win32 -DCMAKE_SYSTEM_VERSION=10.0.26100.0 -DABDMCS48SE_BUILD_PLUGIN=ON -DABDMCS48SE_BUILD_CLI=ON -DABDMCS48SE_BUILD_TESTS=ON -DABDMCS48SE_BUILD_BENCHMARKS=ON
+        "%CMAKE_PATH%" -S . -B "%BUILD_DIR_32%" -G "Visual Studio 18 2026" -A Win32 -DCMAKE_SYSTEM_VERSION=10.0.26100.0 -DABDMCS48SE_BUILD_CLI=ON -DABDMCS48SE_BUILD_TESTS=ON -DABDMCS48SE_BUILD_BENCHMARKS=ON
         if errorlevel 1 goto error
     )
 
@@ -235,26 +244,24 @@ if "%DO_X86%"=="1" (
     "%CMAKE_PATH%" --build "%BUILD_DIR_32%" --config %CONFIG% --target run_tests
     if errorlevel 1 goto error
 
-    rem Staging de artefactos x86 en dist\x86
-    if not exist "%~dp0dist\x86\Standalone" mkdir "%~dp0dist\x86\Standalone"
-    if not exist "%~dp0dist\x86\VST3" mkdir "%~dp0dist\x86\VST3"
-    if not exist "%~dp0dist\x86\VST" mkdir "%~dp0dist\x86\VST"
-    if not exist "%~dp0dist\x86\CLI" mkdir "%~dp0dist\x86\CLI"
+    rem --- VST2 32 bits (V-Machine): mismo motor dry/ en Win32 -------------
+    echo [INFO] Compilando VST2 32 bits (V-Machine) en build-dry32...
+    "%CMAKE_PATH%" -S dry -B "build-dry32" -G "Visual Studio 18 2026" -A Win32
+    if errorlevel 1 goto error
+    "%CMAKE_PATH%" --build "build-dry32" --config %CONFIG% --target ABDMCS48SE_VST2 --parallel
+    if errorlevel 1 goto error
 
-    if exist "%BUILD_DIR_32%\bdmcs48se_instrument_artefacts\%CONFIG%\Standalone\BDMCS48SE Instrument.exe" (
-        copy /y "%BUILD_DIR_32%\bdmcs48se_instrument_artefacts\%CONFIG%\Standalone\BDMCS48SE Instrument.exe" "%~dp0dist\x86\Standalone\" >nul
-    )
-    if exist "%BUILD_DIR_32%\bdmcs48se_instrument_artefacts\%CONFIG%\VST3\BDMCS48SE Instrument.vst3" (
-        xcopy /e /i /y "%BUILD_DIR_32%\bdmcs48se_instrument_artefacts\%CONFIG%\VST3\BDMCS48SE Instrument.vst3" "%~dp0dist\x86\VST3\BDMCS48SE Instrument.vst3" >nul
-    )
-    if exist "%BUILD_DIR_32%\bdmcs48se_instrument_artefacts\%CONFIG%\VST\BDMCS48SE Instrument.dll" (
-        copy /y "%BUILD_DIR_32%\bdmcs48se_instrument_artefacts\%CONFIG%\VST\BDMCS48SE Instrument.dll" "%~dp0dist\x86\VST\" >nul
-    )
+    rem Staging de artefactos x86 en dist\x86
+    if not exist "%~dp0dist\x86\CLI" mkdir "%~dp0dist\x86\CLI"
+    if not exist "%~dp0dist\x86\VST2" mkdir "%~dp0dist\x86\VST2"
+
     if exist "%BUILD_DIR_32%\Release\bdmcs48se.exe" (
         copy /y "%BUILD_DIR_32%\Release\bdmcs48se.exe" "%~dp0dist\x86\CLI\" >nul
     ) else if exist "%BUILD_DIR_32%\%CONFIG%\bdmcs48se.exe" (
         copy /y "%BUILD_DIR_32%\%CONFIG%\bdmcs48se.exe" "%~dp0dist\x86\CLI\" >nul
     )
+
+    if exist "build-dry32\Release\ABDMCS48SE.dll" copy /y "build-dry32\Release\ABDMCS48SE.dll" "%~dp0dist\x86\VST2\" >nul
 )
 
 echo.
@@ -262,21 +269,20 @@ echo ===========================================================================
 echo  [SUCCESS] Compilacion completada y pruebas superadas.
 echo ============================================================================
 if "%DO_X64%"=="1" (
-    echo  [Artefactos 64-bit - DAWs modernos]:
+    echo  [Artefactos 64-bit]:
     echo    Carpeta de distribucion: %~dp0dist\x64\
-    echo    VST2 [.dll 64-bit]:      %~dp0dist\x64\VST\BDMCS48SE Instrument.dll
-    echo    VST3 [.vst3 64-bit]:     %~dp0dist\x64\VST3\BDMCS48SE Instrument.vst3
-    echo    Standalone [.exe]:       %~dp0dist\x64\Standalone\BDMCS48SE Instrument.exe
     echo    CLI [.exe]:              %~dp0dist\x64\CLI\bdmcs48se.exe
+    echo    CLAP:                    %~dp0dist\x64\CLAP\ABDMCS48SE.clap
+    echo    VST3:                    %~dp0dist\x64\VST3\ABDMCS48SE.vst3
+    echo    VST2 [.dll]:             %~dp0dist\x64\VST2\ABDMCS48SE.dll
+    echo    Standalone [.exe]:       %~dp0dist\x64\Standalone\ABDMCS48SE.exe
     echo.
 )
 if "%DO_X86%"=="1" (
-    echo  [Artefactos 32-bit - SM Pro Audio V-Machine / DAWs x86]:
+    echo  [Artefactos 32-bit - SM Pro Audio V-Machine]:
     echo    Carpeta de distribucion: %~dp0dist\x86\
-    echo    VST2 [.dll 32-bit IA32]: %~dp0dist\x86\VST\BDMCS48SE Instrument.dll
-    echo    VST3 [.vst3 32-bit]:     %~dp0dist\x86\VST3\BDMCS48SE Instrument.vst3
-    echo    Standalone [.exe]:       %~dp0dist\x86\Standalone\BDMCS48SE Instrument.exe
     echo    CLI [.exe]:              %~dp0dist\x86\CLI\bdmcs48se.exe
+    echo    VST2 [.dll]:             %~dp0dist\x86\VST2\ABDMCS48SE.dll
     echo.
 )
 echo ============================================================================

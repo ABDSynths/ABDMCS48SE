@@ -56,6 +56,10 @@ WebUI/dist/
 # Checkout de ABDShared para el job de CI del WebUI
 .ci/
 
+# Toolchain local (emsdk) y salida del frontend WASM
+.tools/
+wasm/dist/
+
 # Caches and temporary files
 .cache/
 .cache-*/
@@ -92,3 +96,7 @@ docs/mame/
 build_test/
 node_modules/
 
+# Build & local tool caches
+build*/
+.codebase-memory/
+*.pyc

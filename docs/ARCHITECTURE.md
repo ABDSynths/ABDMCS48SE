@@ -106,7 +106,7 @@ El contrato del SDK reside en `source/`:
 
 ### Parámetros y automatización de la DAW
 Para garantizar compatibilidad absoluta con proyectos de DAWs (REAPER, Bitwig, Cubase, Ableton):
-- Los parámetros del APVTS son **fijos y universales** (SSOT definido en `contracts/abd_mcs48_parameter_spec.json`).
+- Los parámetros del APVTS son **fijos y universales** (SSOT definido en `ABDShared/Contracts/abdmcs48_parameter_spec.json`).
 - Cambiar de preset o microcódigo **no añade ni retira parámetros VST3 en tiempo de ejecución**, preservando las pistas de automatización y las curvas del usuario.
 
 ## Protocolo frontend / WebUI

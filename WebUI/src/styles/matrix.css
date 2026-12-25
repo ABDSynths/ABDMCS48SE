@@ -1,0 +1,195 @@
+/* StepMatrix Table */
+.step-matrix-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.step-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.step-matrix-table thead {
+  position: sticky;
+  top: 0;
+  background: var(--color-panel-bg);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  border-bottom: 1px solid var(--color-panel-border-dim);
+  z-index: 2;
+}
+
+.step-matrix-table th {
+  padding: 3px 4px;
+  text-align: left;
+}
+
+.step-matrix-row {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-main) 3%, transparent);
+  transition: background 0.1s ease;
+}
+
+.step-matrix-row:hover {
+  background: color-mix(in srgb, var(--color-text-main) 2%, transparent);
+}
+
+.step-matrix-row.step-row-disabled {
+  opacity: 0.4;
+}
+
+.step-matrix-row.step-triggered {
+  background: var(--color-accent-dim) !important;
+}
+
+.step-matrix-table td {
+  padding: 2px 4px;
+  vertical-align: middle;
+}
+
+.step-num-badge {
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--color-text-dim);
+}
+
+.step-trig-led {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-panel-surface);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 20%, transparent);
+  transition: all 0.06s ease;
+}
+
+.step-trig-led.active {
+  background: var(--color-accent);
+  box-shadow: 0 0 6px var(--color-accent);
+}
+
+.step-toggle-input {
+  cursor: pointer;
+  accent-color: var(--color-accent);
+  width: 13px;
+  height: 13px;
+}
+
+.step-note-wrap {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.step-note-input {
+  width: 44px;
+  padding: 2px 3px;
+  font-size: 10px;
+}
+
+.step-note-label {
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--color-accent);
+  min-width: 26px;
+}
+
+.step-segmented-group {
+  display: inline-flex;
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-sm, 3px);
+  overflow: hidden;
+}
+
+.step-seg-btn {
+  background: var(--color-panel-surface);
+  color: var(--color-text-muted);
+  border: none;
+  border-right: 1px solid var(--color-panel-border-dim);
+  padding: 2px 5px;
+  font-size: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.1s ease;
+}
+
+.step-seg-btn:last-child {
+  border-right: none;
+}
+
+.step-seg-btn.active {
+  background: var(--color-accent);
+  color: var(--color-bg-base);
+}
+
+.step-val-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.step-val-slider {
+  width: 76px;
+  cursor: pointer;
+  accent-color: var(--color-accent);
+}
+
+.step-val-output {
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  font-weight: 600;
+  min-width: 46px;
+  text-align: right;
+  color: var(--color-text-main);
+}
+
+.step-prob-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.step-prob-slider {
+  width: 48px;
+  cursor: pointer;
+  accent-color: var(--color-warning);
+}
+
+.step-prob-output {
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  min-width: 30px;
+  text-align: right;
+  color: var(--color-text-muted);
+}
+
+.step-delay-wrap {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.step-delay-input {
+  width: 44px;
+  padding: 2px 3px;
+  font-size: 10px;
+}
+
+.step-mut-select {
+  width: 76px;
+  padding: 2px 3px;
+  font-size: 10px;
+}
+
+.step-amt-input {
+  width: 48px;
+  padding: 2px 3px;
+  font-size: 10px;
+}

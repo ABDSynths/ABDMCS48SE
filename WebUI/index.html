@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="./favicon.png" />
   <title>BDMCS48SE Instrument</title>
   <!-- Entrada de Vite: el CSS entra por el import de src/main.js -->
   <script type="module" src="/src/main.js"></script>
@@ -52,6 +53,12 @@
     <!-- Virtual Keyboard Footer (Fixed Bottom, como en ABDMS2000) -->
     <footer class="keyboard-container" id="synth-keyboard-footer">
       <div class="keyboard-lower-section">
+        <!-- Pitch / Mod Wheels (shared @abdsynths/midi-keyb) -->
+        <div class="kbd-wheels">
+          <div id="pitch-wheel-container"></div>
+          <div id="mod-wheel-container"></div>
+        </div>
+
         <!-- Vertical Octave Controls -->
         <div class="kbd-octave-controls">
           <button id="oct-up" class="kbd-octave-btn" title="Octave Up">

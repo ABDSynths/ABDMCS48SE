@@ -34,6 +34,14 @@ export const mcs48En = {
     langEn: 'English (EN)',
     langEs: 'Español (ES)',
     about: 'About BDMCS48SE...',
+    import: 'Import',
+    export: 'Export',
+    importSmart: 'Smart Import (auto-detect)...',
+    importRom: 'ROM Image (.bin / .rom)...',
+    importHex: 'Intel HEX (.hex)...',
+    compare: 'Compare A / B',
+    midiLearn: 'MIDI Learn...',
+    audioSettings: 'Audio & MIDI Settings...',
 
     aboutTitle: 'BDMCS48SE Instrument',
     aboutSubtitle: 'MCS-48 Monophonic Synthesizer',
@@ -156,6 +164,22 @@ export const mcs48En = {
     sysexImportSuccess: 'SysEx patch imported successfully.',
     dropRomSuccess: 'ROM microcode "{name}" installed successfully.',
     dropRomError: 'Failed to install ROM: {error}',
+    sysexExportError: 'Could not export the SysEx patch.',
+    hexInvalid: 'Invalid Intel HEX file or no data.',
+    unsupportedFile: 'Unsupported file type: {name}',
+    compareMode: 'Compare slot {mode} active.',
+  },
+
+  midiLearn: {
+    title: 'MIDI Learn',
+    hint: 'Each engine parameter has a contract CC. Learn replaces it with the next CC you move.',
+    tableTitle: 'CC assignments',
+    learn: 'Learn',
+    listening: 'Waiting...',
+    waiting: 'Move a control on your MIDI device.',
+    saved: 'CC {cc} assigned.',
+    unsupported: 'Web MIDI is not available in this host.',
+    noInputs: 'No MIDI input found.',
   }
 };
 

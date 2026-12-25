@@ -1,0 +1,97 @@
+/* Footer & Keyboard (Strict host-strip-height requirement: 155px) */
+.keyboard-container {
+  height: 155px;
+  min-height: 155px;
+  max-height: 155px;
+  flex-shrink: 0;
+  background: var(--color-panel-bg);
+  border-top: 1px solid var(--color-panel-border);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), max-height 0.2s ease;
+  z-index: 10;
+  position: relative;
+}
+
+.keyboard-container.collapsed {
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  overflow: hidden;
+}
+
+.keyboard-container.collapsed .keyboard-lower-section {
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+}
+
+.keyboard-container.collapsed .kbd-octave-controls,
+.keyboard-container.collapsed .kbd-utility-controls {
+  display: none !important;
+}
+
+.keyboard-lower-section {
+  display: flex;
+  align-items: stretch;
+  height: 155px;
+  min-height: 155px;
+  max-height: 155px;
+}
+
+#piano-keyboard {
+  flex: 1;
+  min-width: 0;
+  height: 155px;
+}
+
+.kbd-octave-controls,
+.kbd-utility-controls {
+  display: flex;
+  flex-direction: column;
+  width: 52px;
+  flex-shrink: 0;
+  background: var(--color-panel-surface);
+  border: 1px solid var(--color-panel-border-dim);
+}
+
+.kbd-octave-btn {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--color-panel-border-dim);
+  color: var(--color-text-muted);
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.kbd-octave-btn:hover {
+  background: var(--color-panel-surface-elevated);
+  color: var(--color-accent);
+}
+
+.kbd-octave-led {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-panel-surface);
+}
+
+.kbd-octave-led.active {
+  background: var(--color-accent);
+  box-shadow: 0 0 6px var(--color-accent);
+}
+
+.kbd-sustain-led.active {
+  background: var(--color-warning);
+  box-shadow: 0 0 6px var(--color-warning);
+}
+
+.kbd-panic-led.active {
+  background: var(--color-danger);
+  box-shadow: 0 0 6px var(--color-danger);
+}

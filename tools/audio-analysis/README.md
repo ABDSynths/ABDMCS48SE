@@ -1,30 +1,30 @@
 # Utilitario de captura y análisis — BDMCS48SE-DAW-01
 
-Este flujo sí crea el audio: ejecuta el processor JUCE real en modo headless, le inyecta un A4 MIDI, escribe la salida directa del instrumento como WAV y después genera un informe JSON reproducible con el hash del WAV. No depende de REAPER ni abre la interfaz/dispositivo de audio; no es evidencia de la configuración física del DAW ni de su carga de CPU/dropouts. Para reutilizar los runners y analizadores existentes de ABDMS2000, véase la nota de reutilización más abajo.
+Este flujo sí crea el audio: renderiza con el host headless del proyecto (`bdmcs48se`) el firmware demo, escribe la salida del instrumento como WAV y después genera un informe JSON reproducible con el hash del WAV. La rama JUCE se retiró el 2026-12-09, así que no hay processor que ejecutar ni `plugin_smoke` que compilar. No depende de REAPER ni abre la interfaz/dispositivo de audio; no es evidencia de la configuración física del DAW ni de su carga de CPU/dropouts. Para reutilizar los runners y analizadores existentes de ABDMS2000, véase la nota de reutilización más abajo.
 
 ## Requisitos e instalación
 
-Python 3.11 o posterior, pip, NumPy/SoundFile y el binario C++ `bdmcs48se_plugin_smoke` compilado en Release con `ABDMCS48SE_BUILD_PLUGIN=ON`. En Windows, desde la raíz:
+Python 3.11 o posterior, pip, NumPy/SoundFile y el binario C++ `bdmcs48se` compilado en Release. En Windows, desde la raíz:
 
 ```powershell
 python -m venv .venv-audio-analysis
 .venv-audio-analysis\Scripts\Activate.ps1
 python -m pip install -r tools/audio-analysis/requirements.txt
-cmake --build build-plugin --config Release --target bdmcs48se_plugin_smoke
+cmake --build build --config Release --target bdmcs48se
 python -m unittest discover -s tools/audio-analysis -p 'test_*.py' -v
 ```
 
-En otra configuración CMake con el plugin JUCE habilitado, cambia `build-plugin` por su directorio. El motor C++ usa el processor/plugin real y el firmware demo propio; Python solo inspecciona el WAV y escribe el informe.
+En otra configuración CMake, cambia `build` por su directorio. El motor C++ usa el host headless y el firmware demo propio; Python solo inspecciona el WAV y escribe el informe.
 
 ## Uso: captura headless seguida de análisis
 
-Un comando compila el runner JUCE headless si hace falta, renderiza seis segundos de audio estéreo PCM 24-bit con A4 MIDI entre 0,5 y 5,5 s y genera el JSON con el SHA-256 del WAV. Sus artefactos se guardan en `docs/evidence/BDMCS48SE-DAW-01/headless/`, separados de las capturas reales de REAPER en `captures/`:
+Un comando compila la CLI headless si hace falta, renderiza seis segundos de audio PCM del firmware demo y genera el JSON con el SHA-256 del WAV. Sus artefactos se guardan en `docs/evidence/BDMCS48SE-DAW-01/headless/`, separados de las capturas reales de REAPER en `captures/`:
 
 ```powershell
 python tools/audio-analysis/run_capture.py --build-if-needed
 ```
 
-También acepta `--plugin-smoke <ruta-al-exe>` para usar un ejecutable existente, o `--build-dir <dir> --build-if-needed` para compilar `bdmcs48se_plugin_smoke` con el generador/configuración ya creados. Puedes ajustar `--sample-rate`, `--duration`, `--note`, `--note-on`, `--note-off` y `--velocity`; `--output-wav` y `--output-json` cambian rutas. El contexto headless se describe sin atribuir falsamente REAPER ni ajustes del host. La aplicación no abre ventana ni dispositivo físico.
+También acepta `--executable <ruta-a-bdmcs48se>` para usar un binario existente, o `--build-dir <dir> --build-if-needed` para compilar la CLI con el generador/configuración ya creados. Sin `--package`, el script genera un paquete demo con `bdmcs48se demo` y lo renderiza; con `--package <dir>` usa un paquete de firmware ya existente. Puedes ajustar `--sample-rate` y `--duration` (segundos enteros); `--output-wav` y `--output-json` cambian rutas. El contexto headless se describe sin atribuir falsamente REAPER ni ajustes del host. La aplicación no abre ventana ni dispositivo físico.
 
 Para analizar por separado una exportación original de REAPER:
 
@@ -41,7 +41,7 @@ Si el WAV no existe, está truncado o no se puede decodificar, el comando devuel
 
 ## Reutilización parcial de ABDMS2000
 
-Gracias a la referencia a `lfo_rate_sweep.py` y `lfo_rate_analyze.py` de ABDMS2000. Se conserva su patrón útil: generar/renderizar casos de audio repetibles por separado del análisis posterior. No se invocan directamente ni se copian, porque su sweep y sus formatos de salida están ligados a los ejecutables, ROM/tablas, parámetros LFO y estructura de evidencia del MS2000. Para BDMCS48SE se usa el runner headless C++ JUCE `bdmcs48se_plugin_smoke`, que ejecuta el processor real y su firmware demo, acepta MIDI reproducible y produce WAV PCM para el analizador común. `lfo_rate_analyze.py` sirve como referencia metodológica para un análisis de modulación/LFO si ese objetivo se añade en otro momento; el informe actual mide audio general y estima frecuencia dominante, no frecuencia LFO.
+Gracias a la referencia a `lfo_rate_sweep.py` y `lfo_rate_analyze.py` de ABDMS2000. Se conserva su patrón útil: generar/renderizar casos de audio repetibles por separado del análisis posterior. No se invocan directamente ni se copian, porque su sweep y sus formatos de salida están ligados a los ejecutables, ROM/tablas, parámetros LFO y estructura de evidencia del MS2000. Para BDMCS48SE se usa la CLI headless `bdmcs48se`, que ejecuta el host y su firmware demo, acepta MIDI reproducible y produce WAV PCM para el analizador común. `lfo_rate_analyze.py` sirve como referencia metodológica para un análisis de modulación/LFO si ese objetivo se añade en otro momento; el informe actual mide audio general y estima frecuencia dominante, no frecuencia LFO.
 
 ## Captura en REAPER
 

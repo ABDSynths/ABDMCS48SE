@@ -23,6 +23,10 @@ Sample rate, tamaño de bloque, dispositivo real, CPU y dropouts quedan sin regi
 - `headless/`: render del processor JUCE sin DAW, más su informe; es una comprobación automatizada y no sustituye la evidencia grabada en REAPER.
 - `screenshots/`: capturas de la UI de REAPER que documenten los estados relevantes.
 
+## Comprobación de las ruedas en un host CLAP
+
+El procedimiento para ver que las ruedas Pitch y Mod cambian la afinación dentro de un host real está en [docs/CLAP_WHEELS_HOST_CHECK.md](../../CLAP_WHEELS_HOST_CHECK.md). Indica qué `.clap` cargar, cómo preparar REAPER con ReaTune, las frecuencias esperadas y una tabla de registro.
+
 ## Preparación del proyecto REAPER
 
 1. El VST3 Release ya está copiado en una ubicación de usuario local y REAPER lo detecta en su caché. Para un equipo distinto, copia el bundle de Release a la carpeta VST3 de usuario o añade la ruta en Preferences > Plug-ins > VST.

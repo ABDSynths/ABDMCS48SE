@@ -1,0 +1,69 @@
+/* Pitch / Mod wheels (shared @abdsynths/midi-keyb) */
+.kbd-wheels {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.kbd-wheels > div {
+  width: 34px;
+  min-width: 34px;
+}
+
+/* MIDI Learn drawer */
+.midi-learn-row {
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+
+.midi-learn-cc {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--color-accent);
+}
+
+/* Shared NoticeService host */
+.abd-notices {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 90;
+  pointer-events: none;
+}
+
+.abd-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 360px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md, 6px);
+  border: 1px solid var(--color-panel-border);
+  background: var(--color-panel-surface);
+  color: var(--color-text-main);
+  font-size: 11px;
+  pointer-events: auto;
+}
+
+.abd-notice--error {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.abd-notice--success {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.abd-notice__close {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}

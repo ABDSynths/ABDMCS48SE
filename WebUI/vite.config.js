@@ -7,7 +7,7 @@
 // manifiesto de hashes embebido.
 //
 // `base: './'` mantiene las referencias relativas: el documento se sirve desde
-// la raiz del provider (juce://juce.backend/), asi que ./assets/index.js
+// la raiz del provider (`https://abd.local/`), asi que ./assets/index.js
 // resuelve contra esa misma raiz.
 import { defineConfig } from 'vite';
 import fs from 'fs';
@@ -46,7 +46,9 @@ export default defineConfig({
       '@abdsynths/shared/components/synth-engines': path.join(sharedRoot, 'Components', 'SynthEngines', 'index.js'),
       '@abdsynths/shared/components/fx-faceplates': path.join(sharedRoot, 'Components', 'FxFaceplates', 'index.js'),
       '@abdsynths/shared/components/wheel.js': path.join(sharedRoot, 'Components', 'wheel.js'),
+      '@abdsynths/shared/contracts': path.join(sharedRoot, 'Contracts'),
       '@abdsynths/shared/components': path.join(sharedRoot, 'Components'),
+      '@abdsynths/bank-manager-workspace': path.resolve(sharedRoot, '..', 'ABDBankManager', 'packages', 'workspace', 'src', 'index.js'),
       '@abdsynths/shared/Components': path.join(sharedRoot, 'Components'),
       '@abdsynths/shared': sharedRoot,
       '@components': path.join(sharedRoot, 'Components'),

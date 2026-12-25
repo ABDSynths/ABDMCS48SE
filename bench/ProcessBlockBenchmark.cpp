@@ -36,6 +36,7 @@
 #include <string>
 #include <vector>
 
+#include "BenchReport.h"
 #include "firmware/demo/DemoFirmware.h"
 #include "host/MachineHost.h"
 
@@ -56,17 +57,6 @@ struct Options {
     std::vector<std::uint32_t> instances{1, 2, 4};
     double seconds = 1.0;
     int repeats = 3;
-};
-
-struct Measurement {
-    std::uint32_t sampleRateHz = 0;
-    std::uint32_t blockSize = 0;
-    std::uint32_t instanceCount = 0;
-    double audioSeconds = 0.0;
-    double millisecondsPerBlockTotal = 0.0;
-    double millisecondsPerBlockInstance = 0.0;
-    double realtimeFactorTotal = 0.0;
-    double realtimeFactorInstance = 0.0;
 };
 
 bool parseList(const char* text, std::vector<std::uint32_t>& out) {
@@ -93,112 +83,6 @@ bool parseList(const char* text, std::vector<std::uint32_t>& out) {
 
 // Mide `instances` hosts independientes renderizando el mismo fragmento de
 // audio. Devuelve una medida vacia (sampleRateHz == 0) si algo no carga.
-Measurement measure(std::uint32_t sampleRateHz, std::uint32_t blockSize,
-                    std::uint32_t instanceCount, double seconds, int repeats) {
-    const bdmcs48::firmware::LoadedPackage package = bdmcs48::firmware::demo::demoPackage();
-
-    std::vector<std::unique_ptr<bdmcs48::host::MachineHost>> hosts;
-    hosts.reserve(instanceCount);
-    for (std::uint32_t index = 0; index < instanceCount; ++index) {
-        auto host = std::make_unique<bdmcs48::host::MachineHost>(
-            bdmcs48::host::MachineHost::Config{sampleRateHz, blockSize});
-        std::string error;
-        if (!host->loadPackage(package, error)) {
-            std::fprintf(stderr, "no se pudo cargar el paquete (%u Hz, %u): %s\n",
-                         sampleRateHz, blockSize, error.c_str());
-            return {};
-        }
-        hosts.push_back(std::move(host));
-    }
-
-    std::vector<std::vector<float>> buffers(instanceCount);
-    for (auto& buffer : buffers) {
-        buffer.assign(blockSize, 0.0f);
-    }
-
-    const std::uint64_t blocks =
-        static_cast<std::uint64_t>(seconds * static_cast<double>(sampleRateHz)) / blockSize;
-    if (blocks == 0) {
-        return {};
-    }
-
-    // Calentamiento: primera instalacion de la maquina y cache tibia.
-    for (int warmup = 0; warmup < kSmokeWarmupBlocks; ++warmup) {
-        for (std::uint32_t index = 0; index < instanceCount; ++index) {
-            float* outputs[1] = {buffers[index].data()};
-            hosts[index]->renderBlock(blockSize, outputs, 1);
-            hosts[index]->service();
-        }
-    }
-
-    double bestSeconds = 0.0;
-    for (int repetition = 0; repetition < repeats; ++repetition) {
-        const auto start = Clock::now();
-        for (std::uint64_t block = 0; block < blocks; ++block) {
-            for (std::uint32_t index = 0; index < instanceCount; ++index) {
-                float* outputs[1] = {buffers[index].data()};
-                hosts[index]->renderBlock(blockSize, outputs, 1);
-            }
-        }
-        const double elapsed = std::chrono::duration<double>(Clock::now() - start).count();
-        if (repetition == 0 || elapsed < bestSeconds) {
-            bestSeconds = elapsed;
-        }
-    }
-
-    const double audioSeconds = static_cast<double>(blocks * blockSize) /
-                                static_cast<double>(sampleRateHz);
-    Measurement result;
-    result.sampleRateHz = sampleRateHz;
-    result.blockSize = blockSize;
-    result.instanceCount = instanceCount;
-    result.audioSeconds = audioSeconds;
-    result.millisecondsPerBlockTotal = (bestSeconds * 1000.0) / static_cast<double>(blocks);
-    result.millisecondsPerBlockInstance =
-        result.millisecondsPerBlockTotal / static_cast<double>(instanceCount);
-    result.realtimeFactorTotal = bestSeconds > 0.0 ? audioSeconds / bestSeconds : 0.0;
-    // Cada instancia renderiza los mismos `audioSeconds`: el factor por
-    // instancia es el total multiplicado por el numero de instancias.
-    result.realtimeFactorInstance =
-        result.realtimeFactorTotal * static_cast<double>(instanceCount);
-    return result;
-}
-
-void printCsvHeader() {
-    std::printf("sample_rate_hz,block_size,instances,audio_seconds,ms_per_block_total,"
-                "ms_per_block_instance,realtime_factor_total,realtime_factor_instance,"
-                "cpu_percent_one_core_per_instance\n");
-}
-
-void printCsvRow(const Measurement& measurement) {
-    const double cpuPercent = measurement.realtimeFactorInstance > 0.0
-                                  ? 100.0 / measurement.realtimeFactorInstance
-                                  : 0.0;
-    std::printf("%u,%u,%u,%.2f,%.4f,%.4f,%.1f,%.1f,%.2f\n",
-                measurement.sampleRateHz, measurement.blockSize, measurement.instanceCount,
-                measurement.audioSeconds, measurement.millisecondsPerBlockTotal,
-                measurement.millisecondsPerBlockInstance, measurement.realtimeFactorTotal,
-                measurement.realtimeFactorInstance, cpuPercent);
-}
-
-void printTableHeader(std::uint32_t sampleRateHz, double seconds, int repeats) {
-    std::printf("\n%u Hz - %.2f s de audio por medida, minimo de %d repeticiones\n",
-                sampleRateHz, seconds, repeats);
-    std::printf("%8s %5s %16s %16s %14s %14s %10s\n",
-                "bloque", "inst", "ms/bloque tot", "ms/bloque inst", "tiempo real", "x inst",
-                "CPU % inst");
-}
-
-void printTableRow(const Measurement& measurement) {
-    std::printf("%8u %5u %16.4f %16.4f %14.1f %14.1f %10.2f\n",
-                measurement.blockSize, measurement.instanceCount,
-                measurement.millisecondsPerBlockTotal, measurement.millisecondsPerBlockInstance,
-                measurement.realtimeFactorTotal, measurement.realtimeFactorInstance,
-                measurement.realtimeFactorInstance > 0.0
-                    ? 100.0 / measurement.realtimeFactorInstance
-                    : 0.0);
-}
-
 void printHelp() {
     std::printf(
         "uso: bdmcs48se_bench [opciones]\n"

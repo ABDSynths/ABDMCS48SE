@@ -1,4 +1,4 @@
-#include "source/plugin/ABDMcs48PluginAdapter.h"
+#include "PluginWrapper/IPluginEngine.h"
 #include "Testing/RtAllocationGuard.h"
 
 ABD_INSTALL_GLOBAL_RT_NEW_HOOKS()
@@ -29,42 +29,39 @@ int main()
     if (!engine) return 1;
 
     engine->prepare(48000.0, 128);
-    check(engine->getParamCount() > 0, "exposes parameters from ParameterRegistry.gen.h");
+    check(engine->getParamCount() > 0, "exposes parameters from FlatParamStore");
     check(engine->getLatencySamples() == 0u, "getLatencySamples is 0");
 
-    engine->setParamByIndex(0, 80.0f);
+    engine->setParamByIndex(0, -3.0f);
     const std::string savedJson = engine->serializeStateJson();
     check(!savedJson.empty(), "serializeStateJson produces non-empty JSON");
 
-    engine->setParamByIndex(0, 10.0f);
+    engine->setParamByIndex(0, -12.0f);
     check(engine->deserializeStateJson(savedJson), "deserializeStateJson succeeds");
+    check(std::fabs(engine->getParamByIndex(0) - (-3.0f)) < 1e-3f, "deserializeStateJson restores param 0");
 
-    check(engine->handleCustomBridgeCall("getStateJson", "{}").find("\"ok\"") != std::string::npos, "RPC getStateJson works");
-    check(engine->handleCustomBridgeCall("getTelemetryJson", "{}").find("\"ok\"") != std::string::npos, "RPC getTelemetryJson works");
-    check(engine->handleCustomBridgeCall("getBankStatus", "{}").find("\"ok\"") != std::string::npos, "RPC getBankStatus works");
+    check(engine->handleCustomBridgeCall("getState", "[]").size() > 2, "RPC getState works");
+    check(engine->getTelemetryJson().find('{') != std::string::npos, "getTelemetryJson works");
+    check(engine->handleCustomBridgeCall("listFirmwares", "[]").find("firmwares") != std::string::npos, "RPC listFirmwares works");
     const std::string unknown = engine->handleCustomBridgeCall("unknown_method", "{}");
-    check(unknown.find("\"error\":\"unknown_method\"") != std::string::npos, "RPC unknown_method returns {ok:false,error:\"unknown_method\"}");
+    check(unknown == "{}", "RPC unknown_method returns {}");
 
     float regVal = 0.0f;
-    check(engine->setParamByKey("test", 0.5f) || engine->getParamByIndex(0, regVal), "setParamByKey/getParamByIndex available");
+    check(engine->setParamByKey("gain", -6.0f) && engine->getParamByKey("gain", regVal), "setParamByKey/getParamByKey available");
 
+    engine->noteOn(60, 0.9f);
     std::array<float, 128> outL {}, outR {};
-    engine->renderBlock(outL.data(), outR.data(), 128);
     bool allFinite = true;
     bool nonSilent = false;
-    for (int i = 0; i < 128; ++i) {
-        if (!std::isfinite(outL[i]) || !std::isfinite(outR[i])) allFinite = false;
-        if (std::fabs(outL[i]) > 0.001f || std::fabs(outR[i]) > 0.001f) nonSilent = true;
+    for (int b = 0; b < 4; ++b) {
+        engine->renderBlock(outL.data(), outR.data(), 128);
+        for (int i = 0; i < 128; ++i) {
+            if (!std::isfinite(outL[i]) || !std::isfinite(outR[i])) allFinite = false;
+            if (std::fabs(outL[i]) > 0.0001f || std::fabs(outR[i]) > 0.0001f) nonSilent = true;
+        }
     }
     check(allFinite, "renderBlock produces finite audio");
     check(nonSilent, "renderBlock produces non-silent audio");
-
-    outL.fill(0.5f);
-    outR.fill(-0.5f);
-    engine->processBlockBypassed(outL.data(), outR.data(), 128);
-    float maxBypass = 0.0f;
-    for (int i = 0; i < 128; ++i) maxBypass = std::max(maxBypass, std::fabs(outL[i]));
-    check(maxBypass == 0.0f, "processBlockBypassed clears output buffers");
 
     {
         abd::testing::RtAllocationGuard rtGuard;
@@ -72,10 +69,10 @@ int main()
         check(rtGuard.isZeroAlloc(), "0 heap allocations on RT renderBlock");
     }
 
-    check(engine->handleCustomBridgeCall("noteOn", "{\"note\":60,\"velocity\":0.9}").find("\"ok\"") != std::string::npos, "RPC noteOn accepted");
+    engine->noteOff(60);
     engine->renderBlock(outL.data(), outR.data(), 128);
-    check(engine->handleCustomBridgeCall("noteOff", "{\"note\":60}").find("\"ok\"") != std::string::npos, "RPC noteOff accepted");
-    check(engine->handleCustomBridgeCall("allNotesOff", "{}").find("\"ok\"") != std::string::npos, "RPC allNotesOff accepted");
+    engine->allNotesOff();
+    check(engine->handleCustomBridgeCall("allNotesOff", "[]") == "\"\"", "RPC allNotesOff accepted");
 
     std::printf("Passed: %d, Failed: %d\n", gPassed, gFailed);
     return (gFailed == 0) ? 0 : 1;

@@ -1,6 +1,13 @@
 # Instrumento monofónico — esqueleto técnico
 
-> **Estado:** instrumento con editor **WebView**, a 2026-10-23. El plugin se
+> **Cambio (2026-12-09):** se retiró la rama JUCE (`PluginProcessor`,
+> `PluginEditor`, `WebViewBridge`, `WebUIResources`, `PluginSmokeTest` y la
+> opción `ABDMCS48SE_BUILD_PLUGIN`). El frontend es CLAP sobre
+> `ABDShared::PluginWrapper` y la prueba headless es `ABDMCS48SE_RtSmoke`, que
+> exige `allocs=0` y `overruns=0`. Las tablas de abajo describen el estado
+> anterior y se conservan como historial.
+>
+> **Estado anterior:** instrumento con editor **WebView**, a 2026-10-23. El plugin se
 > construye como VST3 + Standalone, recibe MIDI, suena y expone la matriz de
 > comandos y los parámetros desde una página embebida en el binario. La suite,
 > `plugin_smoke`, el build del plugin y la apertura del Standalone se han

@@ -11,6 +11,7 @@
     "test:i18n": "vitest run --config vite.config.js tests/i18n.test.js"
   },
   "devDependencies": {
-    "vite": "^8.3.2"
+    "vite": "^8.3.2",
+    "vitest": "^4.1.12"
   }
 }

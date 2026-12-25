@@ -34,6 +34,14 @@ export const mcs48Es = {
     langEn: 'English (EN)',
     langEs: 'Español (ES)',
     about: 'Acerca de BDMCS48SE...',
+    import: 'Importar',
+    export: 'Exportar',
+    importSmart: 'Importador Inteligente (auto-detección)...',
+    importRom: 'Imagen ROM (.bin / .rom)...',
+    importHex: 'Intel HEX (.hex)...',
+    compare: 'Comparar A / B',
+    midiLearn: 'MIDI Learn...',
+    audioSettings: 'Ajustes de Audio y MIDI...',
 
     aboutTitle: 'BDMCS48SE Instrument',
     aboutSubtitle: 'Sintetizador Monofónico MCS-48',
@@ -156,6 +164,22 @@ export const mcs48Es = {
     sysexImportSuccess: 'Patch SysEx importado con éxito.',
     dropRomSuccess: 'Microcódigo ROM "{name}" instalado con éxito.',
     dropRomError: 'Error al instalar la ROM: {error}',
+    sysexExportError: 'No se pudo exportar el patch SysEx.',
+    hexInvalid: 'Archivo Intel HEX inválido o sin datos.',
+    unsupportedFile: 'Tipo de archivo no soportado: {name}',
+    compareMode: 'Slot de comparación {mode} activo.',
+  },
+
+  midiLearn: {
+    title: 'MIDI Learn',
+    hint: 'Cada parámetro del motor tiene un CC de contrato. Learn lo sustituye por el siguiente CC que muevas.',
+    tableTitle: 'Asignaciones CC',
+    learn: 'Aprender',
+    listening: 'Esperando...',
+    waiting: 'Mueve un control de tu dispositivo MIDI.',
+    saved: 'CC {cc} asignado.',
+    unsupported: 'Web MIDI no está disponible en este host.',
+    noInputs: 'No se encontró ninguna entrada MIDI.',
   }
 };
 
