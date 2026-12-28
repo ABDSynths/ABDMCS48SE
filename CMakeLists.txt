@@ -14,8 +14,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # coherente sin lanzar cl.exe en la primera configuracion. En otros
 # compiladores estas variables no significan nada.
 if(MSVC)
-    set(CMAKE_CXX_CL_19_38_VERSION "19.38.33807")
-    set(CMAKE_CXX_CL_14_36_VERSION "14.36.32526")
+    set(CMAKE_CXX_CL_19_38_VERSION "0.1.0")
+    set(CMAKE_CXX_CL_14_36_VERSION "0.1.0")
 endif()
 
 # Nada de CMAKE_CXX_COMPILER_FORCED: en Linux y macOS la deteccion normal del
