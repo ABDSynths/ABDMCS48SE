@@ -53,7 +53,7 @@ export function mountNavShell(opts) {
       version: '0.2.0',
       buildNumber: 'calibrated-release',
       description: t('navbar.aboutDescription'),
-      repo: 'ajabadia/ABDMCS48SE',
+      repo: 'ABDSynths/ABDMCS48SE',
     },
     activeValues: (action) => {
       if (action === 'setLocale') return getLocale();
